@@ -6,7 +6,7 @@ how it's organised, and the conventions pull requests should follow.
 ## Prerequisites
 
 - Unity 6.6 (6000.6.x)
-- .NET SDK 8 or newer
+- .NET SDK 10 or newer
 - Git
 - Optional: the [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli), to drive the open
   Editor from a terminal (the project includes the `com.unity.pipeline` package for this)
@@ -84,6 +84,10 @@ Where tests go:
   `.meta` file Unity generates. Commit `.meta` files together with their assets, and move or delete
   them together. Never write GUIDs by hand.
 - Don't commit changes to `ProjectSettings/` unless your change needs them.
+- The project makes no player builds, so it has no platform toolchain packages. On Linux, Unity adds
+  `com.unity.sdk.linux-x86_64` and `com.unity.toolchain.linux-x86_64-linux` on its own unless you untick
+  **Project Settings > Toolchain Management > Install toolchain package automatically** (a per-user
+  setting) or set `UNITY_DISABLE_LINUX_AUTO_TOOLCHAIN_INSTALLATION`. Don't commit them.
 
 ## Commits and pull requests
 
