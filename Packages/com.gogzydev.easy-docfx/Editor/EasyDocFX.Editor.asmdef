@@ -1,0 +1,22 @@
+{
+    "name": "EasyDocFX.Editor",
+    "rootNamespace": "EasyDocFX",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "[1.1.0,2.0.0)",
+            "define": "EASY_DOCFX_HAS_PIPELINE"
+        }
+    ],
+    "noEngineReferences": false
+}
