@@ -141,6 +141,9 @@ crashlytics-build.properties
 /Packages/com.gogzydev.easy-docfx/Tools~/
 /Tooling/**/bin/
 /Tooling/**/obj/
+# Unity's rules above ignore every .sln and .csproj; the tool solution is hand-written
+!/Tooling/*.sln
+!/Tooling/**/*.csproj
 /_site/
 .idea/
 .vs/
