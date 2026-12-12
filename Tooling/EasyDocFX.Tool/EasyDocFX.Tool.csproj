@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>EasyDocFX.Tool</RootNamespace>
+    <!-- Run as "dotnet EasyDocFX.Tool.dll" from the package's Tools~ folder on any OS: no native launcher,
+         and any newer .NET runtime the user has installed is accepted. -->
+    <UseAppHost>false</UseAppHost>
+    <RollForward>Major</RollForward>
+    <!-- The same messages on every machine, so the editor can read the log whatever the user's language. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Line numbers in stack traces without a separate .pdb next to the shipped DLL. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EasyDocFX.Tool.Tests" />
+  </ItemGroup>
+
+</Project>
