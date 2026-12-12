@@ -1,0 +1,99 @@
+# Contributing to Easy DocFX for Unity
+
+Thanks for your interest in improving Easy DocFX. This guide covers how to set up the project,
+how it's organised, and the conventions pull requests should follow.
+
+## Prerequisites
+
+- Unity 6.6 (6000.6.x)
+- .NET SDK 8 or newer
+- Git
+- Optional: the [Unity CLI](https://docs.unity.com/en-us/unity-cli/use-unity-cli), to drive the open
+  Editor from a terminal (the project includes the `com.unity.pipeline` package for this)
+
+## Getting started
+
+1. Fork and clone the repository.
+2. Build the .NET tool into the package: `Tooling/publish-tool.sh` (or `Tooling/publish-tool.ps1` on Windows).
+3. Open the repository root as a project in Unity 6.6.
+4. Open **Project Settings > Easy DocFX** and press **Generate** to build this repository's own docs.
+
+## Repository layout
+
+The repository root is a Unity project used for development. Only the package folder ships; at
+release, CI copies it onto the `upm` branch.
+
+```
+Packages/com.gogzydev.easy-docfx/   the package
+  Editor/                           EasyDocFX.Editor assembly (all package C#)
+  Tests/Editor/                     EasyDocFX.Editor.Tests (EditMode tests)
+  Documentation~/                   user documentation, shipped with the package
+  Samples/                          becomes Samples~ in releases; keep the name Samples here
+  Tools~/                           built tool output (generated, not committed on main)
+Assets/TestFixtures/                small assemblies used by end-to-end tests
+Tooling/                            .NET solution: EasyDocFX.Tool and EasyDocFX.Tool.Tests
+.github/workflows/                  CI, release and docs workflows
+```
+
+## How it works
+
+Generation runs in two stages:
+
+1. **Collect** (inside Unity): reads the settings and `CompilationPipeline`, and writes `manifest.json`
+   and `docfx.json` to `Library/EasyDocFX/`.
+2. **Build** (`EasyDocFX.Tool`, run with `dotnet`): applies filters and enrichments, runs DocFX, and
+   writes its log and `status.json` to `Library/EasyDocFX/`.
+
+The editor button, the batchmode entry point and the Unity CLI commands all call the same internal API.
+
+Design rules:
+
+- The editor side stays thin; logic belongs in the tool. `EasyDocFX.Tool` never references Unity assemblies.
+- The manifest has a `schemaVersion`. Any format change bumps it and updates both sides and their tests.
+- All intermediate files go under `Library/EasyDocFX/`. Only the generated site goes where the user points it.
+- The tool's output is never piped into Unity; the editor reads the log and status files, so a domain
+  reload can't break a running build.
+- Unity CLI integration compiles only under `#if EASY_DOCFX_HAS_PIPELINE` (set by `versionDefines`).
+  `com.unity.pipeline` is never a package dependency.
+- Every Unity-specific behaviour is an optional setting with a sensible default.
+- The minimum Unity version is 6000.6.
+
+## Building and testing
+
+```
+dotnet build Tooling/EasyDocFX.Tooling.sln
+dotnet test  Tooling/EasyDocFX.Tooling.sln
+```
+
+Unity EditMode tests: use the Test Runner window, or batchmode with the project closed:
+
+```
+<Unity> -batchmode -nographics -projectPath . -runTests -testPlatform EditMode \
+        -testResults Temp/TestResults.xml -logFile -
+```
+
+Where tests go:
+
+- Logic: unit tests in `EasyDocFX.Tool.Tests`.
+- Collect stage, settings and editor behaviour: `EasyDocFX.Editor.Tests`.
+- End-to-end: document `Assets/TestFixtures/` and assert on the generated metadata, not on HTML layout.
+
+## Unity file rules
+
+- Every file and folder under `Assets/` and `Packages/` (except folders ending in `~`) needs the
+  `.meta` file Unity generates. Commit `.meta` files together with their assets, and move or delete
+  them together. Never write GUIDs by hand.
+- Don't commit changes to `ProjectSettings/` unless your change needs them.
+
+## Commits and pull requests
+
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`,
+  `refactor:`, `chore:`, `ci:`; add `!` for breaking changes. Versions and the changelog are generated
+  from commit messages.
+- Keep pull requests focused. Include tests, and update `Documentation~/` when user-visible behaviour changes.
+- Open an issue first for larger changes or new dependencies.
+- Releases, tags and the `upm` branch are handled by CI only.
+
+## License
+
+By contributing, you agree that your contributions are licensed under the repository's MIT license.
