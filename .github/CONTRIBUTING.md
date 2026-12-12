@@ -78,6 +78,18 @@ Where tests go:
 - Collect stage, settings and editor behaviour: `EasyDocFX.Editor.Tests`.
 - End-to-end: document `Assets/TestFixtures/` and assert on the generated metadata, not on HTML layout.
 
+## Code style
+
+`.editorconfig` holds the formatting and naming rules; most IDEs apply it automatically. In short:
+
+- Fields: `m_Name` for instance, `s_Name` for static, `k_Name` for private constants, `UPPER_SNAKE` for
+  other constants. Braces on their own line, always used.
+- `var` only when the type is written on the same line.
+- Package code uses block-scoped namespaces (Unity's C# has no file-scoped ones); the tool uses file-scoped.
+- Types are `internal` and classes `sealed` unless they're meant to be used or extended from outside.
+- Every type gets a `<summary>` that says why it exists, not only what it does. Messages say what went
+  wrong and how to fix it.
+
 ## Unity file rules
 
 - Every file and folder under `Assets/` and `Packages/` (except folders ending in `~`) needs the
