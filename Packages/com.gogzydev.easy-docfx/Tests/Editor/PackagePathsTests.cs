@@ -1,6 +1,6 @@
 using System.IO;
 using NUnit.Framework;
-using UnityEngine;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace EasyDocFX.Tests
 {
@@ -10,16 +10,10 @@ namespace EasyDocFX.Tests
         [Test]
         public void PackageRoot_IsTheFolderOfThisPackage()
         {
-            string manifestPath = Path.Combine(PackagePaths.PackageRoot, "package.json");
+            PackageInfo package = PackageInfo.FindForAssetPath(Path.Combine("Packages", PackagePaths.PACKAGE_NAME, "package.json"));
 
-            Assert.That(manifestPath, Does.Exist);
-            Assert.That(JsonUtility.FromJson<PackageManifest>(File.ReadAllText(manifestPath)).name, Is.EqualTo(PackagePaths.PACKAGE_NAME));
-        }
-
-        [System.Serializable]
-        private sealed class PackageManifest
-        {
-            public string name;
+            Assert.That(Path.Combine(PackagePaths.PackageRoot, "package.json"), Does.Exist);
+            Assert.That(package?.resolvedPath, Is.EqualTo(PackagePaths.PackageRoot));
         }
     }
 }

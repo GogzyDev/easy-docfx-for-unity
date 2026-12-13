@@ -14,9 +14,10 @@ how it's organised, and the conventions pull requests should follow.
 ## Getting started
 
 1. Fork and clone the repository.
-2. Build the .NET tool into the package: `Tooling/publish-tool.sh` (or `Tooling/publish-tool.ps1` on Windows).
-3. Open the repository root as a project in Unity 6.6.
-4. Open **Project Settings > Easy DocFX** and press **Generate** to build this repository's own docs.
+2. Restore the pinned DocFX into the NuGet cache: `dotnet tool restore` (in the repository root).
+3. Build the .NET tool into the package: `Tooling/publish-tool.sh` (or `Tooling/publish-tool.ps1` on Windows).
+4. Open the repository root as a project in Unity 6.6.
+5. Open **Project Settings > Easy DocFX** and press **Generate**. It documents `Assets/TestFixtures/` into `_site/`.
 
 ## Repository layout
 
@@ -40,9 +41,13 @@ Tooling/                            .NET solution: EasyDocFX.Tool and EasyDocFX.
 Generation runs in two stages:
 
 1. **Collect** (inside Unity): reads the settings and `CompilationPipeline`, and writes `manifest.json`
-   and `docfx.json` to `Library/EasyDocFX/`.
-2. **Build** (`EasyDocFX.Tool`, run with `dotnet`): applies filters and enrichments, runs DocFX, and
-   writes its log and `status.json` to `Library/EasyDocFX/`.
+   to `Library/EasyDocFX/`.
+2. **Build** (`EasyDocFX.Tool`, run with `dotnet`): writes a project file per assembly and `docfx.json`,
+   applies filters and enrichments, runs DocFX, and writes `build.log` and `status.json` to
+   `Library/EasyDocFX/`. DocFX isn't shipped: the tool loads the pinned `docfx` package from the NuGet
+   cache. Its version is `DocfxVersion` in `EasyDocFX.Tool.csproj`; change it together with
+   `.config/dotnet-tools.json`, and run the tool tests, whose end-to-end test covers the DocFX internals
+   the tool relies on.
 
 The editor button, the batchmode entry point and the Unity CLI commands all call the same internal API.
 
@@ -83,7 +88,8 @@ Where tests go:
 `.editorconfig` holds the formatting and naming rules; most IDEs apply it automatically. In short:
 
 - Fields: `m_Name` for instance, `s_Name` for static, `k_Name` for private constants, `UPPER_SNAKE` for
-  other constants. Braces on their own line, always used.
+  other constants, `PascalCase` for public fields (including the JSON data classes, whose field names are
+  the JSON keys). Braces on their own line, always used.
 - `var` only when the type is written on the same line.
 - Package code uses block-scoped namespaces (Unity's C# has no file-scoped ones); the tool uses file-scoped.
 - Types are `internal` and classes `sealed` unless they're meant to be used or extended from outside.
