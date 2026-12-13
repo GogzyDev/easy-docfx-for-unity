@@ -24,10 +24,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # The end-to-end test loads the pinned DocFX from the NuGet cache; without it the test is skipped.
-      - name: Restore DocFX
-        run: dotnet tool restore
-
       - name: Test
         run: dotnet test Tooling/EasyDocFX.Tooling.sln
 

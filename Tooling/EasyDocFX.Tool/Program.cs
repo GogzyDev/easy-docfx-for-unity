@@ -10,6 +10,7 @@ namespace EasyDocFX.Tool;
 internal static class Program
 {
     private const string k_Usage = "Usage: dotnet EasyDocFX.Tool.dll build --manifest <manifest.json> [--run-id <id>]\n"
+        + "       dotnet EasyDocFX.Tool.dll check\n"
         + "       dotnet EasyDocFX.Tool.dll --version";
 
     private static int Main(string[] args)
@@ -24,6 +25,9 @@ internal static class Program
         {
             case ["--version"]:
                 output.WriteLine(Version);
+                return ExitCodes.SUCCESS;
+            case ["check"]:
+                output.WriteLine(CheckReport.Create().ToJson());
                 return ExitCodes.SUCCESS;
             case ["build", "--manifest", var manifest]:
                 return BuildCommand.RunAsync(manifest, runId: "").GetAwaiter().GetResult();

@@ -6,7 +6,8 @@ namespace EasyDocFX.Tool.Tests;
 /// <summary>
 /// Runs the real tool on a tiny assembly, as the editor does: a separate process, a manifest in, a site and
 /// status.json out. It covers the contract with the editor and the DocFX internals <see cref="DocfxHost"/>
-/// relies on, so it is the test that has to pass before a DocFX upgrade.
+/// relies on, so it is the test that has to pass before a DocFX upgrade. On a machine without DocFX (as in
+/// CI) it also covers the first-run install.
 /// </summary>
 internal sealed class BuildCommandTests
 {
@@ -28,7 +29,6 @@ internal sealed class BuildCommandTests
     [Test]
     public void Build_WritesSiteWithDefinedCode()
     {
-        Assume.That(Path.Combine(DocfxHost.PackageFolder, "tools"), Does.Exist, "DocFX isn't in the NuGet cache; run \"dotnet tool restore\" in the repository.");
         string source = Path.Combine(m_Root, "Visible.cs");
         File.WriteAllText(source, """
             namespace Fixture

@@ -47,6 +47,12 @@ internal static class BuildCommand
             Stage("Reading the manifest", 0);
             Manifest manifest = Manifest.Load(manifestFile);
             outputFolder = manifest.OutputFolder;
+            if (!DocfxHost.IsInstalled)
+            {
+                Stage($"Installing DocFX {DocfxHost.Version} (first run only)", 0.01);
+                DocfxHost.Install(log);
+            }
+
             DocfxHost.Initialize();
             log.WriteLine($"DocFX {DocfxHost.Version}, {manifest.Assemblies.Count} assemblies");
 
