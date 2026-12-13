@@ -1,0 +1,2 @@
+Keeps Assets/ in git while it has no other files: Unity refuses to open a project without it
+("Couldn't set project path"). Delete once Assets/TestFixtures/ exists.

@@ -54,8 +54,8 @@ jobs:
           # player builds, so Unity must not add the Linux toolchain packages to the manifest.
           GAME_CI_DOCKER_ENV: UNITY_DISABLE_LINUX_AUTO_TOOLCHAIN_INSTALLATION=1
         with:
-          # With v0.1.80 Unity could not open the project and the job hung after Unity exited. v0.1.78
-          # is the last release before the scripts involved changed; recheck before moving past it.
+          # With v0.1.80 the job hung for 30+ minutes after Unity exited (Unity's output is piped through
+          # tee, which its child processes keep open). Recheck newer releases before moving past v0.1.78.
           cliVersion: v0.1.78
           testMode: editmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
