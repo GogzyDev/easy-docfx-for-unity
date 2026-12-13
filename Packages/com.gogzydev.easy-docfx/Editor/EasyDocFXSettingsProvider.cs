@@ -65,10 +65,16 @@ namespace EasyDocFX
             spacer.style.flexGrow = 1;
             m_OpenSiteButton = new Button(OpenSite) { text = "Open site" };
             m_OpenLogButton = new Button(() => EditorUtility.OpenWithDefaultApp(WorkFolder.LogFile)) { text = "Open log" };
+            var doctor = new Button(DoctorWindow.Open)
+            {
+                text = "Doctor",
+                tooltip = "Checks the .NET SDK, DocFX and these settings, and says how to fix what Generate needs.",
+            };
             buttons.Add(m_RunButton);
             buttons.Add(spacer);
             buttons.Add(m_OpenSiteButton);
             buttons.Add(m_OpenLogButton);
+            buttons.Add(doctor);
             page.Add(buttons);
 
             m_Status = new HelpBox();

@@ -59,8 +59,14 @@ namespace EasyDocFX
             string toolPath = PackagePaths.ToolPath;
             if (!File.Exists(toolPath))
             {
-                Debug.LogError($"Easy DocFX can't generate: its build tool {toolPath} is missing. Reinstall the package "
-                    + "(working on the package itself? run Tooling/publish-tool.sh).");
+                Debug.LogError($"Easy DocFX can't generate: {Doctor.MissingToolMessage}");
+                return false;
+            }
+
+            DoctorCheck dotnetCheck = Doctor.CheckDotnet(out string dotnet);
+            if (dotnetCheck.Result == CheckResult.Failed)
+            {
+                Debug.LogError($"Easy DocFX can't generate: {dotnetCheck.Message} Tools > Documentation > Doctor checks the rest of the setup.");
                 return false;
             }
 
@@ -89,12 +95,11 @@ namespace EasyDocFX
             Process process;
             try
             {
-                process = StartTool(toolPath, WorkFolder.ManifestFile, runId);
+                process = StartTool(dotnet, toolPath, WorkFolder.ManifestFile, runId);
             }
             catch (Win32Exception exception)
             {
-                string message = $"the 'dotnet' command couldn't be started ({exception.Message}). Install the .NET SDK 10 or newer, "
-                    + "and make sure 'dotnet' is on the PATH the editor was started with.";
+                string message = $"{dotnet} couldn't be started ({exception.Message}). Check the .NET SDK install, or the dotnet path in Preferences > Easy DocFX.";
                 new BuildStatus { RunId = runId, State = BuildStatus.FAILED, Stage = "Failed", Message = message }.Write();
                 Debug.LogError($"Easy DocFX can't generate: {message}");
                 return false;
@@ -130,20 +135,10 @@ namespace EasyDocFX
         /// Runs dotnet without reading its output: the tool writes its log and status.json itself, and a pipe
         /// into this process would break at the next domain reload.
         /// </summary>
-        internal static Process StartTool(string toolPath, string manifestFile, string runId)
+        internal static Process StartTool(string dotnet, string toolPath, string manifestFile, string runId)
         {
-            var startInfo = new ProcessStartInfo("dotnet", $"\"{toolPath}\" build --manifest \"{manifestFile}\" --run-id {runId}")
-            {
-                WorkingDirectory = Path.GetDirectoryName(manifestFile),
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-
-            // The same log on every machine, whatever the user's language, and no first-run banners.
-            startInfo.EnvironmentVariables["DOTNET_CLI_UI_LANGUAGE"] = "en";
-            startInfo.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
-            startInfo.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-            return Process.Start(startInfo);
+            string arguments = $"\"{toolPath}\" build --manifest \"{manifestFile}\" --run-id {runId}";
+            return Process.Start(DotnetProcess.CreateStartInfo(dotnet, arguments, Path.GetDirectoryName(manifestFile)));
         }
 
         private static void Attach()

@@ -31,6 +31,12 @@ namespace EasyDocFX
             return Generator.IsRunning;
         }
 
+        [MenuItem(k_Root + "Doctor", priority = 21)]
+        private static void OpenDoctor()
+        {
+            DoctorWindow.Open();
+        }
+
         [MenuItem(k_Root + "Settings", priority = 20)]
         private static void OpenSettings()
         {

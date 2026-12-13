@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -72,16 +71,13 @@ namespace EasyDocFX.Tests
 
         private static void RunTool(string manifestFile)
         {
-            Process process;
-            try
+            string dotnet = DotnetLocator.Find(out string problem);
+            if (dotnet == null)
             {
-                process = Generator.StartTool(PackagePaths.ToolPath, manifestFile, "test");
+                Assert.Ignore(problem);
             }
-            catch (Win32Exception)
-            {
-                Assert.Ignore("The 'dotnet' command isn't available.");
-                return;
-            }
+
+            Process process = Generator.StartTool(dotnet, PackagePaths.ToolPath, manifestFile, "test");
 
             using (process)
             {

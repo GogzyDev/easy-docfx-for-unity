@@ -14,10 +14,10 @@ how it's organised, and the conventions pull requests should follow.
 ## Getting started
 
 1. Fork and clone the repository.
-2. Restore the pinned DocFX into the NuGet cache: `dotnet tool restore` (in the repository root).
-3. Build the .NET tool into the package: `Tooling/publish-tool.sh` (or `Tooling/publish-tool.ps1` on Windows).
-4. Open the repository root as a project in Unity 6.6.
-5. Open **Project Settings > Easy DocFX** and press **Generate**. It documents `Assets/TestFixtures/` into `_site/`.
+2. Build the .NET tool into the package: `Tooling/publish-tool.sh` (or `Tooling/publish-tool.ps1` on Windows).
+3. Open the repository root as a project in Unity 6.6.
+4. Open **Project Settings > Easy DocFX** and press **Generate**. It documents `Assets/TestFixtures/` into `_site/`
+   (the first run downloads DocFX, about 290 MB).
 
 ## Repository layout
 
@@ -44,10 +44,10 @@ Generation runs in two stages:
    to `Library/EasyDocFX/`.
 2. **Build** (`EasyDocFX.Tool`, run with `dotnet`): writes a project file per assembly and `docfx.json`,
    applies filters and enrichments, runs DocFX, and writes `build.log` and `status.json` to
-   `Library/EasyDocFX/`. DocFX isn't shipped: the tool loads the pinned `docfx` package from the NuGet
-   cache. Its version is `DocfxVersion` in `EasyDocFX.Tool.csproj`; change it together with
-   `.config/dotnet-tools.json`, and run the tool tests, whose end-to-end test covers the DocFX internals
-   the tool relies on.
+   `Library/EasyDocFX/`. DocFX isn't shipped: on first use the tool installs the pinned `docfx` package
+   (`dotnet tool install --tool-path`) into a per-user folder, `<local app data>/EasyDocFX/docfx/<version>`,
+   and loads it from there. Its version is `DocfxVersion` in `EasyDocFX.Tool.csproj`; after changing it, run
+   the tool tests, whose end-to-end test covers the DocFX internals the tool relies on.
 
 The editor button, the batchmode entry point and the Unity CLI commands all call the same internal API.
 
@@ -56,8 +56,9 @@ Design rules:
 - The editor side stays thin; logic belongs in the tool. `EasyDocFX.Tool` never references Unity assemblies.
 - The manifest has a `schemaVersion`. Any format change bumps it and updates both sides and their tests.
 - All intermediate files go under `Library/EasyDocFX/`. Only the generated site goes where the user points it.
-- The tool's output is never piped into Unity; the editor reads the log and status files, so a domain
-  reload can't break a running build.
+- The tool's output is never piped into Unity during a build; the editor reads the log and status files, so a
+  domain reload can't break a running build. Short checks the editor waits for (`check`, `dotnet --list-sdks`)
+  are the only commands whose output it reads.
 - Unity CLI integration compiles only under `#if EASY_DOCFX_HAS_PIPELINE` (set by `versionDefines`).
   `com.unity.pipeline` is never a package dependency.
 - Every Unity-specific behaviour is an optional setting with a sensible default.

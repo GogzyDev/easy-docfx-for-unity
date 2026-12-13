@@ -6,9 +6,18 @@ from inside the Unity editor. You don't need an IDE.
 ## Requirements
 
 - Unity 6.6 or newer.
-- The [.NET SDK](https://dotnet.microsoft.com/download) 10 or newer, with `dotnet` on the `PATH` the editor starts with.
-- DocFX 2.82.0 in the NuGet package cache. In any empty folder, run `dotnet new tool-manifest` and then
-  `dotnet tool install docfx --version 2.82.0`. You only do this once per machine.
+- The [.NET SDK](https://dotnet.microsoft.com/download) 10 or newer. Easy DocFX looks for `dotnet` on `PATH` and in
+  the folders the .NET installers use; if yours is elsewhere, set its path in **Preferences > Easy DocFX**.
+- Internet access for the first Generate on each machine: it downloads DocFX (about 290 MB) through NuGet, so your
+  NuGet feeds and proxy settings apply. DocFX is shared by all your projects and kept in `EasyDocFX/docfx/` in your
+  local application data folder (`~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows,
+  `~/Library/Application Support` on macOS).
+
+## Check your setup
+
+The **Doctor** window (**Tools > Documentation > Doctor**, or the **Doctor** button in **Project Settings > Easy DocFX**)
+checks everything Generate needs: the .NET SDK, Easy DocFX's build tool, DocFX, the assemblies to document and the output
+folder. Each problem says how to fix it, with a button where one helps. Press **Run checks** after a fix.
 
 ## Generate the documentation
 

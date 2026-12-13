@@ -29,32 +29,10 @@ namespace EasyDocFX
         /// <param name="outputFolder">The site folder, absolute or relative to the project.</param>
         internal static Manifest Collect(IReadOnlyList<AssemblyEntry> entries, string outputFolder, string siteTitle, List<string> warnings)
         {
-            var names = new List<string>();
-            for (int i = 0; i < entries.Count; i++)
-            {
-                string name = entries[i].AssemblyName;
-                if (name == null)
-                {
-                    warnings.Add($"Assemblies entry {i + 1} is empty and was skipped.");
-                }
-                else
-                {
-                    names.Add(name);
-                }
-            }
-
-            // Editor assemblies and editor defines, so code under #if UNITY_EDITOR is documented too.
-            List<Assembly> selected = Select(CompilationPipeline.GetAssemblies(AssembliesType.Editor), names, out List<string> missing);
-            if (missing.Count > 0)
-            {
-                warnings.Add($"Unity doesn't compile {string.Join(", ", missing)}, so it was skipped. "
-                    + "Assembly-CSharp only exists when the project has scripts outside assembly definitions.");
-            }
-
+            List<Assembly> selected = SelectAssemblies(entries, warnings);
             if (selected.Count == 0)
             {
-                throw new InvalidOperationException("none of the assemblies in Project Settings > Easy DocFX is compiled by Unity, so there is nothing to document. "
-                    + "Add an assembly definition to the Assemblies list.");
+                throw new InvalidOperationException(NO_ASSEMBLIES_MESSAGE);
             }
 
             var manifest = new Manifest
@@ -84,6 +62,40 @@ namespace EasyDocFX
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, JsonUtility.ToJson(manifest, true));
+        }
+
+        public const string NO_ASSEMBLIES_MESSAGE = "none of the assemblies in Project Settings > Easy DocFX is compiled by Unity, so there is nothing to document. "
+            + "Add an assembly definition to the Assemblies list.";
+
+        /// <summary>
+        /// The compiled assemblies the entries name, in order and each once. Empty entries and assemblies
+        /// Unity doesn't compile are skipped and reported in <paramref name="warnings"/>.
+        /// </summary>
+        internal static List<Assembly> SelectAssemblies(IReadOnlyList<AssemblyEntry> entries, List<string> warnings)
+        {
+            var names = new List<string>();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                string name = entries[i].AssemblyName;
+                if (name == null)
+                {
+                    warnings.Add($"Assemblies entry {i + 1} is empty and was skipped.");
+                }
+                else
+                {
+                    names.Add(name);
+                }
+            }
+
+            // Editor assemblies and editor defines, so code under #if UNITY_EDITOR is documented too.
+            List<Assembly> selected = Select(CompilationPipeline.GetAssemblies(AssembliesType.Editor), names, out List<string> missing);
+            if (missing.Count > 0)
+            {
+                string hint = missing.Contains("Assembly-CSharp") ? " Assembly-CSharp only exists when the project has scripts outside assembly definitions." : "";
+                warnings.Add($"Unity doesn't compile {string.Join(", ", missing)}, so it was skipped.{hint}");
+            }
+
+            return selected;
         }
 
         /// <summary>The named assemblies in the order given, each once.</summary>
