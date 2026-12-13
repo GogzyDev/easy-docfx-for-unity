@@ -1,0 +1,92 @@
+namespace EasyDocFX.Tool;
+
+/// <summary>
+/// <c>build</c>: turns a manifest into a site. Progress and the result go to <c>status.json</c> and the full
+/// log to <c>build.log</c>, both next to the manifest, because the editor may reload or restart while this
+/// runs and can only read files.
+/// </summary>
+internal static class BuildCommand
+{
+    public static async Task<int> RunAsync(string manifestFile, string runId)
+    {
+        var work = new WorkFolder(Path.GetDirectoryName(Path.GetFullPath(manifestFile))!);
+        Directory.CreateDirectory(work.Root);
+        using var logFile = new StreamWriter(work.LogFile, append: false) { AutoFlush = true };
+        TextWriter log = TextWriter.Synchronized(logFile);
+
+        // DocFX logs through the console; nothing reads this process's output, so the console is the log.
+        Console.SetOut(log);
+        Console.SetError(log);
+
+        var counts = new LogCounts();
+        string outputFolder = "";
+        void Report(string state, string stage, double progress, string message = "", int exitCode = 0)
+        {
+            new BuildStatus
+            {
+                RunId = runId,
+                State = state,
+                Stage = stage,
+                Progress = progress,
+                Message = message,
+                Warnings = counts.Warnings,
+                Errors = counts.Errors,
+                OutputFolder = outputFolder,
+                ExitCode = exitCode,
+            }.Write(work.StatusFile);
+        }
+
+        void Stage(string stage, double progress)
+        {
+            log.WriteLine($"## {stage}");
+            Report(BuildStatus.RUNNING, stage, progress);
+        }
+
+        try
+        {
+            Stage("Reading the manifest", 0);
+            Manifest manifest = Manifest.Load(manifestFile);
+            outputFolder = manifest.OutputFolder;
+            DocfxHost.Initialize();
+            log.WriteLine($"DocFX {DocfxHost.Version}, {manifest.Assemblies.Count} assemblies");
+
+            Stage("Writing project files", 0.02);
+            ProjectFiles.Write(manifest, work);
+            DocfxConfig.Write(manifest, work, DocfxHost.TemplatesFolder);
+
+            Stage("Reading the API", 0.05);
+            await DocfxRunner.ExtractMetadataAsync(work.DocfxConfigFile, counts);
+            ThrowOnErrors(counts, "Reading the API");
+
+            Stage("Building the site", 0.8);
+            OutputFolder.Prepare(manifest.OutputFolder);
+            await DocfxRunner.BuildSiteAsync(work.DocfxConfigFile, counts);
+            ThrowOnErrors(counts, "Building the site");
+
+            string summary = $"Built the site in {outputFolder} with {counts.Warnings} warning(s).";
+            log.WriteLine(summary);
+            Report(BuildStatus.SUCCEEDED, "Done", 1, summary);
+            return ExitCodes.SUCCESS;
+        }
+        catch (ToolException exception)
+        {
+            log.WriteLine($"error: {exception.Message}");
+            Report(BuildStatus.FAILED, "Failed", 1, exception.Message, ExitCodes.FAILED);
+            return ExitCodes.FAILED;
+        }
+        catch (Exception exception)
+        {
+            log.WriteLine($"error: {exception}");
+            Report(BuildStatus.FAILED, "Failed", 1, $"Easy DocFX stopped on an unexpected error: {exception.Message} The log has the details; please report it with the log attached.", ExitCodes.FAILED);
+            return ExitCodes.FAILED;
+        }
+    }
+
+    private static void ThrowOnErrors(LogCounts counts, string stage)
+    {
+        if (counts.Errors > 0)
+        {
+            throw new ToolException($"{stage} failed with {counts.Errors} error(s); the log lists them.");
+        }
+    }
+}

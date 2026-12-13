@@ -14,6 +14,19 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The DocFX release the tool is written against. DocfxHost loads exactly this version at run time. -->
+    <DocfxVersion>2.82.0</DocfxVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile against DocFX only. At run time DocFX loads from the pinned "docfx" tool package in the NuGet
+         cache (see DocfxHost), so none of its ~250 MB ships in Tools~. -->
+    <PackageReference Include="Docfx.App" Version="$(DocfxVersion)" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Docfx.Dotnet" Version="$(DocfxVersion)" IncludeAssets="compile" PrivateAssets="all" />
+    <AssemblyMetadata Include="DocfxVersion" Value="$(DocfxVersion)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EasyDocFX.Tool.Tests" />
   </ItemGroup>

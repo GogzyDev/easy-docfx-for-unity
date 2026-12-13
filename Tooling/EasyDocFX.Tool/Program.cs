@@ -5,11 +5,12 @@ namespace EasyDocFX.Tool;
 /// <summary>
 /// The build stage of Easy DocFX. The editor runs it as <c>dotnet EasyDocFX.Tool.dll &lt;command&gt;</c>
 /// from the package's Tools~ folder; it never references Unity, so it can be tested with
-/// <c>dotnet test</c> alone. Commands arrive with the milestones that need them.
+/// <c>dotnet test</c> alone.
 /// </summary>
 internal static class Program
 {
-    private const string k_Usage = "Usage: dotnet EasyDocFX.Tool.dll --version";
+    private const string k_Usage = "Usage: dotnet EasyDocFX.Tool.dll build --manifest <manifest.json> [--run-id <id>]\n"
+        + "       dotnet EasyDocFX.Tool.dll --version";
 
     private static int Main(string[] args)
     {
@@ -19,14 +20,19 @@ internal static class Program
     /// <summary>Runs one command line and returns the process exit code (see <see cref="ExitCodes"/>).</summary>
     internal static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
     {
-        if (args is ["--version"])
+        switch (args)
         {
-            output.WriteLine(Version);
-            return ExitCodes.SUCCESS;
+            case ["--version"]:
+                output.WriteLine(Version);
+                return ExitCodes.SUCCESS;
+            case ["build", "--manifest", var manifest]:
+                return BuildCommand.RunAsync(manifest, runId: "").GetAwaiter().GetResult();
+            case ["build", "--manifest", var manifest, "--run-id", var runId]:
+                return BuildCommand.RunAsync(manifest, runId).GetAwaiter().GetResult();
+            default:
+                error.WriteLine(k_Usage);
+                return ExitCodes.USAGE;
         }
-
-        error.WriteLine(k_Usage);
-        return ExitCodes.USAGE;
     }
 
     private static string Version =>
