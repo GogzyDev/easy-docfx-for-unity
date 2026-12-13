@@ -30,6 +30,7 @@ jobs:
   unity:
     name: Unity EditMode tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       checks: write # the test runner posts its results as a check
@@ -53,6 +54,9 @@ jobs:
           # player builds, so Unity must not add the Linux toolchain packages to the manifest.
           GAME_CI_DOCKER_ENV: UNITY_DISABLE_LINUX_AUTO_TOOLCHAIN_INSTALLATION=1
         with:
+          # With v0.1.80 Unity could not open the project and the job hung after Unity exited. v0.1.78
+          # is the last release before the scripts involved changed; recheck before moving past it.
+          cliVersion: v0.1.78
           testMode: editmode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           checkName: Unity EditMode test results
@@ -64,5 +68,5 @@ jobs:
         if: always()
         with:
           name: unity-test-results
-          path: ${{ steps.tests.outputs.artifactsPath }}
+          path: artifacts
           if-no-files-found: ignore
