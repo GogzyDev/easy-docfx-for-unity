@@ -9,6 +9,9 @@ namespace EasyDocFX.Tool;
 /// </summary>
 internal static class DocfxConfig
 {
+    /// <summary>The namespace pages list types outside any namespace under (uids Global.Type); the editor's SiteIndex uses it too.</summary>
+    public const string GLOBAL_NAMESPACE_ID = "Global";
+
     private static readonly JsonSerializerOptions s_JsonOptions = new() { WriteIndented = true };
 
     /// <param name="templatesFolder">The docfx package's templates folder; DocFX only finds its templates by path when hosted.</param>
@@ -109,6 +112,8 @@ internal static class DocfxConfig
             ["includePrivateMembers"] = true,
             // Without git features the YAML has no repository, so pages get no "View source" links.
             ["disableGitFeatures"] = !manifest.SourceLinks,
+            // Without an ID DocFX skips types outside any namespace, as many Unity scripts are.
+            ["globalNamespaceId"] = GLOBAL_NAMESPACE_ID,
         };
     }
 

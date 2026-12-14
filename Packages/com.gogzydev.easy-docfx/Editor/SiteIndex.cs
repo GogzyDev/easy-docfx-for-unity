@@ -13,6 +13,8 @@ namespace EasyDocFX
     /// </summary>
     internal static class SiteIndex
     {
+        private const string k_GlobalNamespaceId = "Global";
+
         private static string s_File;
         private static DateTime s_ReadAt;
         private static Dictionary<string, string> s_Pages = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -57,10 +59,14 @@ namespace EasyDocFX
             Application.OpenURL(UrlFor(page));
         }
 
-        /// <summary>DocFX's uid of a type: its full name, with nested types joined by a dot and generics as Name`1.</summary>
+        /// <summary>
+        /// DocFX's uid of a type: its full name, with nested types joined by a dot and generics as Name`1. Types outside
+        /// any namespace are under the tool's global namespace ID (EasyDocFX.Tool.DocfxConfig.GLOBAL_NAMESPACE_ID).
+        /// </summary>
         internal static string Uid(Type type)
         {
-            return (type.IsGenericType ? type.GetGenericTypeDefinition() : type).FullName?.Replace('+', '.');
+            string name = (type.IsGenericType ? type.GetGenericTypeDefinition() : type).FullName?.Replace('+', '.');
+            return string.IsNullOrEmpty(type.Namespace) && name != null ? k_GlobalNamespaceId + "." + name : name;
         }
 
         private static void Load(string file)

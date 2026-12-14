@@ -145,7 +145,8 @@ internal sealed class BuildCommandTests
         Write("Docs/Manual/handmade/page.md", "# Page\n");
         Write("Docs/Guides/toc.yml", "- name: Custom\n  href: one.md\n");
         Write("Docs/Guides/one.md", "# One\n");
-        string api = Write("Code/Api.cs", "namespace Fixture { public class Api { } }");
+        // Unity scripts often have no namespace.
+        string api = Write("Code/Api.cs", "namespace Fixture { public class Api { } } public class GlobalApi { }");
         string runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
         var manifest = new Manifest
         {
@@ -189,6 +190,7 @@ internal sealed class BuildCommandTests
         Assert.That(Path.Combine(site, "index.html"), Does.Exist);
         Assert.That(Path.Combine(site, "release-notes", "index.html"), Does.Exist);
         Assert.That(Path.Combine(site, "api", "Fixture.Api.html"), Does.Exist);
+        Assert.That(Path.Combine(site, "api", "Global.GlobalApi.html"), Does.Exist, "a type in the global namespace");
     }
 
     /// <summary>
