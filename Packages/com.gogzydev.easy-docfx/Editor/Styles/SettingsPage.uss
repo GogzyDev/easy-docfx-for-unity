@@ -1,0 +1,38 @@
+/* Project Settings > Easy DocFX. */
+
+.easydocfx-settings__header {
+    -unity-font-style: bold;
+    margin-top: 12px;
+    margin-bottom: 2px;
+    margin-left: 3px;
+}
+
+/* A group of related fields; hidden overflow keeps the absolutely placed button inside its group. */
+.easydocfx-settings__section {
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+
+/* Sits on the Assemblies list's footer row, left of its + and - buttons. */
+.easydocfx-settings__add-assembly {
+    position: absolute;
+    bottom: 0;
+    right: 70px;
+}
+
+.easydocfx-settings__buttons {
+    flex-direction: row;
+    margin-top: 10px;
+}
+
+.easydocfx-settings__run {
+    width: 120px;
+}
+
+.easydocfx-settings__spacer {
+    flex-grow: 1;
+}
+
+.easydocfx-settings__status {
+    margin-top: 6px;
+}

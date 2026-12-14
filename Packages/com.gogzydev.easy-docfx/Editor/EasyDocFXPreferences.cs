@@ -34,26 +34,17 @@ namespace EasyDocFX
 
         private static VisualElement CreatePage()
         {
-            var page = new VisualElement();
-            page.style.paddingLeft = 10;
-            page.style.paddingTop = 1;
-            page.style.paddingRight = 4;
-
-            var title = new Label("Easy DocFX");
-            title.style.fontSize = 19;
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.marginBottom = 10;
-            page.Add(title);
+            var page = new VisualElement().WithClass("easydocfx-page");
+            PackageStyles.Add(page, "Common");
+            page.Add(new Label("Easy DocFX").WithClass("easydocfx-page__title"));
 
             var found = new HelpBox("", HelpBoxMessageType.Info);
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
+            var row = new VisualElement().WithClass("easydocfx-row");
             var path = new TextField("dotnet Path")
             {
                 value = DotnetPath,
                 tooltip = "The dotnet executable of a .NET SDK 10 or newer. Leave empty to find it on PATH or in its usual install folders.",
-            };
-            path.style.flexGrow = 1;
+            }.WithClass("easydocfx-grow");
             var browse = new Button(() =>
             {
                 string selected = EditorUtility.OpenFilePanel("Select the dotnet executable", "", "");

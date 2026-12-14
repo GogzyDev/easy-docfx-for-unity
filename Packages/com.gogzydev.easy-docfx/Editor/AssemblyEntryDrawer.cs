@@ -15,19 +15,16 @@ namespace EasyDocFX
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
             SerializedProperty sourceProperty = property.FindPropertyRelative("m_Source");
-            var row = new VisualElement();
-            row.style.flexDirection = FlexDirection.Row;
+            var row = new VisualElement().WithClass("easydocfx-row");
+            PackageStyles.Add(row, "Common");
 
-            var source = new EnumField(AssemblySource.Definition);
-            source.style.width = 100;
+            var source = new EnumField(AssemblySource.Definition).WithClass("easydocfx-assembly-entry__source");
             source.BindProperty(sourceProperty);
 
-            var name = new TextField { tooltip = "The assembly's name, as Unity compiles it (e.g. Assembly-CSharp)." };
-            name.style.flexGrow = 1;
+            var name = new TextField { tooltip = "The assembly's name, as Unity compiles it (e.g. Assembly-CSharp)." }.WithClass("easydocfx-grow");
             name.BindProperty(property.FindPropertyRelative("m_Name"));
 
-            var definition = new ObjectField { objectType = typeof(AssemblyDefinitionAsset), allowSceneObjects = false };
-            definition.style.flexGrow = 1;
+            var definition = new ObjectField { objectType = typeof(AssemblyDefinitionAsset), allowSceneObjects = false }.WithClass("easydocfx-grow");
             definition.BindProperty(property.FindPropertyRelative("m_Definition"));
 
             row.Add(source);

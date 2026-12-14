@@ -94,6 +94,8 @@ Where tests go:
 - `var` only when the type is written on the same line.
 - Package code uses block-scoped namespaces (Unity's C# has no file-scoped ones); the tool uses file-scoped.
 - Types are `internal` and classes `sealed` unless they're meant to be used or extended from outside.
+- Editor UI uses UI Toolkit. Styling goes in `Editor/Styles/*.uss`, loaded with `PackageStyles`; code only names
+  classes (`WithClass`) and toggles `display` for state.
 - Every type gets a `<summary>` that says why it exists, not only what it does. Messages say what went
   wrong and how to fix it.
 
