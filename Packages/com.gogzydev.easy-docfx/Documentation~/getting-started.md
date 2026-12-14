@@ -14,6 +14,12 @@ from inside the Unity editor. You don't need an IDE.
   application data folder (`~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows, `~/Library/Application Support`
   on macOS). Nothing about you or your project is sent anywhere.
 
+## Install
+
+From [OpenUPM](https://openupm.com/packages/com.gogzydev.easy-docfx/), with `openupm add com.gogzydev.easy-docfx`, or in
+**Package Manager > + > Install package from git URL** with `https://github.com/GogzyDev/easy-docfx-for-unity.git#upm`
+(`#upm` is the latest release; `#0.1.0` pins one).
+
 ## Check your setup
 
 The **Doctor** window (**Tools > Documentation > Doctor**, or the **Doctor** button in **Project Settings > Easy DocFX**)
