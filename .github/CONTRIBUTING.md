@@ -34,6 +34,7 @@ Packages/com.gogzydev.easy-docfx/   the package
   Tools~/                           built tool output (generated, not committed on main)
 Assets/TestFixtures/                a small assembly and pages used by end-to-end tests
 Tooling/                            .NET solution: EasyDocFX.Tool and EasyDocFX.Tool.Tests
+Tooling/release/                    the release script semantic-release runs (see .releaserc.json)
 .github/workflows/                  CI, release and docs workflows
 ```
 
@@ -124,7 +125,12 @@ Where tests go:
   from commit messages.
 - Keep pull requests focused. Include tests, and update `Documentation~/` when user-visible behaviour changes.
 - Open an issue first for larger changes or new dependencies.
-- Releases, tags and the `upm` branch are handled by CI only.
+- Releases, tags and the `upm` branch are handled by CI only. A maintainer starts **Actions > Release** on `main`:
+  semantic-release picks the version from the commit messages since the last `v*` tag (`feat:` a minor, `fix:` a
+  patch; breaking changes only a minor until 1.0), updates `package.json` and `CHANGELOG.md` on `main` and tags it
+  `v<version>`. `Tooling/release/upm.sh` then adds a commit with the package at its root (the built tool in, `Samples`
+  renamed to `Samples~`, tests out) to the `upm` branch, tags it `<version>` for OpenUPM and git URLs, and creates the
+  GitHub Release. The documentation site is rebuilt for each release.
 
 ## License
 
