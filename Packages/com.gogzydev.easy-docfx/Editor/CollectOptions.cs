@@ -16,5 +16,7 @@ namespace EasyDocFX
         public IReadOnlyList<string> AddDefines = new List<string>();
         public IReadOnlyList<string> RemoveDefines = new List<string>();
         public IReadOnlyList<ApiRule> Rules = ApiRule.CreateDefaults();
+        public string HomePage = "";
+        public IReadOnlyList<SiteSection> Sections = new List<SiteSection> { SiteSection.Api() };
     }
 }

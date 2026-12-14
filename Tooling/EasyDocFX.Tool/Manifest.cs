@@ -33,6 +33,12 @@ internal sealed record Manifest
     /// <summary>The enabled include and exclude rules, in the order the user listed them.</summary>
     public IReadOnlyList<ApiRule> Rules { get; init; } = [];
 
+    /// <summary>Absolute path of the Markdown file used as the site's home page; empty for a generated one.</summary>
+    public string HomePage { get; init; } = "";
+
+    /// <summary>The navbar, in order. Without the API section no API is generated.</summary>
+    public IReadOnlyList<SiteSection> Sections { get; init; } = [new SiteSection { Name = "API", Kind = SectionKind.Api }];
+
     // Property names as declared (PascalCase), matching the field names Unity's JsonUtility writes; enums by
     // name, which the editor writes as strings so the file stays readable.
     private static readonly JsonSerializerOptions s_JsonOptions = new()
@@ -69,7 +75,7 @@ internal sealed record Manifest
                 + "The package's editor code and its Tools~ folder come from different versions: reinstall the package.");
         }
 
-        if (manifest.Assemblies.Count == 0)
+        if (manifest.Assemblies.Count == 0 && manifest.Sections.Any(section => section.Kind == SectionKind.Api))
         {
             throw new ToolException("No assemblies were selected to document. Pick at least one in Project Settings > Easy DocFX.");
         }
@@ -156,4 +162,24 @@ internal sealed record ApiRule
     public required string Value { get; init; }
 
     public RuleTarget AppliesTo { get; init; } = RuleTarget.Both;
+}
+
+internal enum SectionKind
+{
+    /// <summary>The generated API reference.</summary>
+    Api,
+
+    /// <summary>Markdown pages from a folder.</summary>
+    Folder,
+}
+
+/// <summary>One top-level section of the site.</summary>
+internal sealed record SiteSection
+{
+    public required string Name { get; init; }
+
+    public SectionKind Kind { get; init; } = SectionKind.Folder;
+
+    /// <summary>Absolute path of a folder section's pages; empty for the API.</summary>
+    public string Folder { get; init; } = "";
 }

@@ -28,8 +28,12 @@ namespace EasyDocFX
 
         internal static Manifest Collect(CollectOptions options, List<string> warnings)
         {
-            List<Assembly> selected = SelectAssemblies(options.Assemblies, warnings);
-            if (selected.Count == 0)
+            List<ManifestSection> sections = CollectSections(options.Sections, warnings);
+            bool hasApi = sections.Any(section => section.Kind == nameof(SectionKind.Api));
+
+            // Without an API section, a site of articles only needs no assemblies.
+            List<Assembly> selected = hasApi ? SelectAssemblies(options.Assemblies, warnings) : new List<Assembly>();
+            if (hasApi && selected.Count == 0)
             {
                 throw new InvalidOperationException(NO_ASSEMBLIES_MESSAGE);
             }
@@ -42,6 +46,8 @@ namespace EasyDocFX
                 ApiScope = options.ApiScope.ToString(),
                 ExplicitInterfaceImplementations = options.ExplicitInterfaceImplementations,
                 Rules = CollectRules(options.Rules, warnings),
+                HomePage = string.IsNullOrWhiteSpace(options.HomePage) ? "" : ToAbsolutePath(options.HomePage.Trim()),
+                Sections = sections,
             };
             foreach (Assembly assembly in selected)
             {
@@ -68,6 +74,32 @@ namespace EasyDocFX
                 .Where(define => define.Length > 0 && !removed.Contains(define))
                 .Distinct()
                 .ToList();
+        }
+
+        private static List<ManifestSection> CollectSections(IReadOnlyList<SiteSection> sections, List<string> warnings)
+        {
+            var collected = new List<ManifestSection>();
+            for (int i = 0; i < sections.Count; i++)
+            {
+                SiteSection section = sections[i];
+                if (section.Kind == SectionKind.Api)
+                {
+                    collected.Add(new ManifestSection { Name = string.IsNullOrWhiteSpace(section.Name) ? "API" : section.Name.Trim(), Kind = nameof(SectionKind.Api), Folder = "" });
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(section.Folder))
+                {
+                    warnings.Add($"Section {i + 1} has no folder and was skipped.");
+                    continue;
+                }
+
+                string folder = ToAbsolutePath(section.Folder.Trim());
+                string name = string.IsNullOrWhiteSpace(section.Name) ? Path.GetFileName(folder.TrimEnd('/', '\\')) : section.Name.Trim();
+                collected.Add(new ManifestSection { Name = name, Kind = nameof(SectionKind.Folder), Folder = folder });
+            }
+
+            return collected;
         }
 
         private static List<ManifestRule> CollectRules(IReadOnlyList<ApiRule> rules, List<string> warnings)

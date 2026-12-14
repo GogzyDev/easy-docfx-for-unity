@@ -22,6 +22,17 @@ namespace EasyDocFX
         public string ApiScope;
         public bool ExplicitInterfaceImplementations;
         public List<ManifestRule> Rules = new List<ManifestRule>();
+        public string HomePage;
+        public List<ManifestSection> Sections = new List<ManifestSection>();
+    }
+
+    /// <summary>A navbar section; the folder is absolute and empty for the API.</summary>
+    [Serializable]
+    internal sealed class ManifestSection
+    {
+        public string Name;
+        public string Kind;
+        public string Folder;
     }
 
     /// <summary>An enabled rule, with its enums as names.</summary>

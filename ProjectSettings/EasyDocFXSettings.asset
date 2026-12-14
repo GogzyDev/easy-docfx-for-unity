@@ -53,3 +53,11 @@ MonoBehaviour:
     m_MatchBy: 0
     m_Value: System.ComponentModel.EditorBrowsable(Never)
     m_AppliesTo: 0
+  m_HomePage: Assets/TestFixtures/Docs/index.md
+  m_Sections:
+  - m_Kind: 1
+    m_Name: Manual
+    m_Folder: Assets/TestFixtures/Docs/Manual
+  - m_Kind: 0
+    m_Name: API
+    m_Folder: 

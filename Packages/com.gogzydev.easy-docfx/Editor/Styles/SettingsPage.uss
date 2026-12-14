@@ -1,5 +1,15 @@
 /* Project Settings > Easy DocFX. */
 
+.easydocfx-settings__scroll {
+    flex-grow: 1;
+}
+
+/* Generate and the last result, below the scrolling settings. */
+.easydocfx-settings__footer {
+    flex-shrink: 0;
+    padding-bottom: 6px;
+}
+
 .easydocfx-settings__header {
     -unity-font-style: bold;
     margin-top: 12px;
@@ -22,7 +32,7 @@
 
 .easydocfx-settings__buttons {
     flex-direction: row;
-    margin-top: 10px;
+    margin-top: 6px;
 }
 
 .easydocfx-settings__run {

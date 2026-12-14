@@ -46,6 +46,16 @@ namespace EasyDocFX
             + "Attribute rules also match attributes derived from the one named.")]
         private List<ApiRule> m_Rules = ApiRule.CreateDefaults();
 
+        [SerializeField]
+        [Tooltip("The Markdown file the site opens on, relative to the project. Name it index.md. A missing file is created "
+            + "with links to the sections on the next Generate; empty uses a generated page.")]
+        private string m_HomePage = "Docs/index.md";
+
+        [SerializeField]
+        [Tooltip("The navbar, in order. Each folder section gets a table of contents made from its pages; a toc.yml in a folder "
+            + "is used as written, and an order.yml lists what comes first.")]
+        private List<SiteSection> m_Sections = new List<SiteSection> { SiteSection.Api() };
+
         public string OutputFolder => m_OutputFolder;
 
         public string SiteTitle => string.IsNullOrWhiteSpace(m_SiteTitle) ? PlayerSettings.productName : m_SiteTitle;
@@ -65,6 +75,8 @@ namespace EasyDocFX
                 AddDefines = m_AddDefines,
                 RemoveDefines = m_RemoveDefines,
                 Rules = m_Rules,
+                HomePage = m_HomePage,
+                Sections = m_Sections,
             };
         }
 

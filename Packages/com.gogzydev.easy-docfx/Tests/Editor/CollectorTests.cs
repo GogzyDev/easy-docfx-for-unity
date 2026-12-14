@@ -40,6 +40,28 @@ namespace EasyDocFX.Tests
         }
 
         /// <summary>
+        /// Section folders become absolute, a section without a folder is skipped with a warning, and a site
+        /// without the API section needs no assemblies at all.
+        /// </summary>
+        [Test]
+        public void Collect_ResolvesSections()
+        {
+            var options = new CollectOptions
+            {
+                Assemblies = new AssemblyEntry[0],
+                Sections = new[] { SiteSection.FromFolder("Manual", "Docs/Manual"), SiteSection.FromFolder("Empty", "") },
+            };
+            var warnings = new List<string>();
+
+            Manifest manifest = Collector.Collect(options, warnings);
+
+            Assert.That(manifest.Sections.Select(section => section.Name), Is.EqualTo(new[] { "Manual" }));
+            Assert.That(manifest.Sections[0].Folder, Is.EqualTo(Path.GetFullPath("Docs/Manual")));
+            Assert.That(manifest.Assemblies, Is.Empty);
+            Assert.That(warnings, Has.Some.Contains("Section 2"));
+        }
+
+        /// <summary>
         /// The contract between the stages, end to end: the tool builds what the editor collects, with the
         /// editor's defines and the default rules. Needs the .NET SDK and DocFX, so it runs on developer machines; CI's Unity image
         /// has no .NET SDK and covers the tool side in its own job.

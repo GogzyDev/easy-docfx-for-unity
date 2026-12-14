@@ -31,7 +31,7 @@ Packages/com.gogzydev.easy-docfx/   the package
   Documentation~/                   user documentation, shipped with the package
   Samples/                          becomes Samples~ in releases; keep the name Samples here
   Tools~/                           built tool output (generated, not committed on main)
-Assets/TestFixtures/                small assemblies used by end-to-end tests
+Assets/TestFixtures/                a small assembly and pages used by end-to-end tests
 Tooling/                            .NET solution: EasyDocFX.Tool and EasyDocFX.Tool.Tests
 .github/workflows/                  CI, release and docs workflows
 ```

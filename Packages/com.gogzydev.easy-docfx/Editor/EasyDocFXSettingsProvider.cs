@@ -38,9 +38,15 @@ namespace EasyDocFX
             var serializedSettings = new SerializedObject(settings);
             PropertyField Field(string name, string label = null) => new PropertyField(serializedSettings.FindProperty(name), label);
 
+            // The settings scroll (the window doesn't scroll a page on its own, and would squeeze long lists); the
+            // buttons and the status stay in view below them.
+            PackageStyles.Add(rootElement, "Common", "SettingsPage");
+            var scroll = new ScrollView().WithClass("easydocfx-settings__scroll");
             var page = new VisualElement().WithClass("easydocfx-page");
-            PackageStyles.Add(page, "Common", "SettingsPage");
-            rootElement.Add(page);
+            var footer = new VisualElement().WithClass("easydocfx-page").WithClass("easydocfx-settings__footer");
+            scroll.Add(page);
+            rootElement.Add(scroll);
+            rootElement.Add(footer);
             page.Add(new Label("Easy DocFX").WithClass("easydocfx-page__title"));
 
             SerializedProperty assemblies = serializedSettings.FindProperty("m_Assemblies");
@@ -56,6 +62,8 @@ namespace EasyDocFX
             m_SettingsFields.Add(Section(Field("m_ApiScope", "API Scope"), Field("m_ExplicitInterfaceImplementations")));
             m_SettingsFields.Add(Section(Field("m_AddDefines"), Field("m_RemoveDefines")));
             m_SettingsFields.Add(Section(Field("m_Rules")));
+            m_SettingsFields.Add(new Label("Site Content").WithClass("easydocfx-settings__header"));
+            m_SettingsFields.Add(Section(new ProjectPathField(serializedSettings.FindProperty("m_HomePage"), "Home Page", "md"), Field("m_Sections")));
             page.Add(m_SettingsFields);
 
             m_RunButton = new Button(OnRunClicked).WithClass("easydocfx-settings__run");
@@ -72,10 +80,10 @@ namespace EasyDocFX
             buttons.Add(m_OpenSiteButton);
             buttons.Add(m_OpenLogButton);
             buttons.Add(doctor);
-            page.Add(buttons);
+            footer.Add(buttons);
 
             m_Status = new HelpBox().WithClass("easydocfx-settings__status");
-            page.Add(m_Status);
+            footer.Add(m_Status);
 
             page.Bind(serializedSettings);
             page.TrackSerializedObjectValue(serializedSettings, _ =>

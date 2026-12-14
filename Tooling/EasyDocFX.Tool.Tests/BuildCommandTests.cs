@@ -97,15 +97,8 @@ internal sealed class BuildCommandTests
                 new ApiRule { Action = RuleAction.Exclude, MatchBy = RuleMatch.SourcePath, Value = "*.g.cs" },
             ],
         };
-        string work = Path.Combine(m_Root, "work");
-        Directory.CreateDirectory(work);
-        string manifestFile = Path.Combine(work, "manifest.json");
-        File.WriteAllText(manifestFile, manifest.ToJson());
+        string work = Build(manifest);
 
-        int exitCode = RunTool("build", "--manifest", manifestFile, "--run-id", "run-1");
-
-        string log = File.ReadAllText(Path.Combine(work, "build.log"));
-        Assert.That(exitCode, Is.EqualTo(ExitCodes.SUCCESS), log);
         using JsonDocument status = JsonDocument.Parse(File.ReadAllText(Path.Combine(work, "status.json")));
         Assert.That(status.RootElement.GetProperty("RunId").GetString(), Is.EqualTo("run-1"));
         Assert.That(status.RootElement.GetProperty("State").GetString(), Is.EqualTo("succeeded"));
@@ -132,6 +125,82 @@ internal sealed class BuildCommandTests
             Assert.That(uids, Does.Not.Contain("Fixture.Internal.Deep.InInternalNamespace"), "namespace and those inside");
             Assert.That(uids, Does.Not.Contain("Fixture.FromGenerator"), "source path");
         });
+    }
+
+    /// <summary>
+    /// An API section and three folder sections, listed out of the default order. Manual has an order.yml (one
+    /// name in it is wrong), a group named by its index.md and a subfolder with its own toc.yml; Guides has a
+    /// hand-written toc.yml; Notes and the home page don't exist yet, so they get starter files.
+    /// </summary>
+    [Test]
+    public void Build_WritesSectionsWithTheirTablesOfContents()
+    {
+        Write("Docs/Manual/index.md", "# Manual\n");
+        Write("Docs/Manual/alpha.md", "# Alpha\n");
+        Write("Docs/Manual/zeta.md", "# Zeta\n");
+        Write("Docs/Manual/order.yml", "- zeta\n- missing\n");
+        Write("Docs/Manual/advanced/index.md", "# Advanced Topics\n");
+        Write("Docs/Manual/advanced/deep.md", "# Deep\n");
+        Write("Docs/Manual/handmade/toc.yml", "- name: Handmade Page\n  href: page.md\n");
+        Write("Docs/Manual/handmade/page.md", "# Page\n");
+        Write("Docs/Guides/toc.yml", "- name: Custom\n  href: one.md\n");
+        Write("Docs/Guides/one.md", "# One\n");
+        string api = Write("Code/Api.cs", "namespace Fixture { public class Api { } }");
+        string runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var manifest = new Manifest
+        {
+            SchemaVersion = Manifest.SCHEMA_VERSION,
+            ProjectFolder = m_Root,
+            OutputFolder = Path.Combine(m_Root, "site"),
+            SiteTitle = "Fixture",
+            Assemblies = [new ManifestAssembly { Name = "Fixture", SourceFiles = [api], References = [Path.Combine(runtime, "System.Private.CoreLib.dll")] }],
+            HomePage = Path.Combine(m_Root, "Docs", "index.md"),
+            Sections =
+            [
+                new SiteSection { Name = "Manual", Folder = Path.Combine(m_Root, "Docs", "Manual") },
+                new SiteSection { Name = "API Reference", Kind = SectionKind.Api },
+                new SiteSection { Name = "Guides", Folder = Path.Combine(m_Root, "Docs", "Guides") },
+                new SiteSection { Name = "Release Notes", Folder = Path.Combine(m_Root, "Docs", "Notes") },
+            ],
+        };
+
+        string work = Build(manifest);
+
+        Assert.That(Path.Combine(m_Root, "Docs", "index.md"), Does.Exist, "starter home page");
+        Assert.That(Path.Combine(m_Root, "Docs", "Notes", "index.md"), Does.Exist, "starter section");
+        Assert.That(Path.Combine(work, "staging", "guides", "toc.yml"), Does.Not.Exist, "a hand-written toc.yml is used as written");
+        Assert.That(File.ReadAllText(Path.Combine(work, "build.log")), Does.Contain("lists 'missing'"));
+
+        string site = Path.Combine(m_Root, "site");
+        Assert.That(TocNames(Path.Combine(site, "toc.json")), Is.EqualTo(new[] { "Manual", "API Reference", "Guides", "Release Notes" }));
+        Assert.That(TocNames(Path.Combine(site, "manual", "toc.json")), Is.EqualTo(new[] { "Manual", "Zeta", "Advanced Topics", "Alpha", "Handmade" }));
+        string manualToc = File.ReadAllText(Path.Combine(site, "manual", "toc.json"));
+        Assert.That(manualToc, Does.Contain("\"Deep\"").And.Contain("\"Handmade Page\""), "nested groups and included tables of contents");
+        Assert.That(TocNames(Path.Combine(site, "guides", "toc.json")), Is.EqualTo(new[] { "Custom" }));
+        Assert.That(Path.Combine(site, "index.html"), Does.Exist);
+        Assert.That(Path.Combine(site, "release-notes", "index.html"), Does.Exist);
+        Assert.That(Path.Combine(site, "api", "Fixture.Api.html"), Does.Exist);
+    }
+
+    /// <summary>Runs the build on a manifest and returns the work folder, failing with the log if the build failed.</summary>
+    private string Build(Manifest manifest)
+    {
+        string work = Path.Combine(m_Root, "work");
+        Directory.CreateDirectory(work);
+        string manifestFile = Path.Combine(work, "manifest.json");
+        File.WriteAllText(manifestFile, manifest.ToJson());
+
+        int exitCode = RunTool("build", "--manifest", manifestFile, "--run-id", "run-1");
+
+        Assert.That(exitCode, Is.EqualTo(ExitCodes.SUCCESS), File.ReadAllText(Path.Combine(work, "build.log")));
+        return work;
+    }
+
+    /// <summary>The top-level entry names of a table of contents DocFX built.</summary>
+    private static string[] TocNames(string tocJson)
+    {
+        using JsonDocument toc = JsonDocument.Parse(File.ReadAllText(tocJson));
+        return toc.RootElement.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("name").GetString()!).ToArray();
     }
 
     private string Write(string relativePath, string content)

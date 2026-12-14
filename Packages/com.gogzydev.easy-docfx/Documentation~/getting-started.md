@@ -85,5 +85,31 @@ The default rules, which you can switch off or delete:
 `build.log` (**Open log**) says how many of your types and members were documented, and how many the rules added or
 removed.
 
+### Site content
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Home Page | `Docs/index.md` | The Markdown page the site opens on, relative to the project. Name it `index.md`. If it doesn't exist, the next Generate creates it with links to the sections. Leave it empty for a generated page. |
+| Sections | API | The navbar, in order. **API** is the generated reference; **Folder** sections are Markdown pages from a folder. Rename, reorder or remove any of them. A missing folder is created with a starter `index.md` on the next Generate. |
+
+Each section's URL folder comes from its name: "Release Notes" becomes `release-notes/`.
+
+Easy DocFX writes the table of contents of each folder section, so adding a page is only adding a `.md` file:
+
+- A page's entry is named after its first heading.
+- The section's `index.md` comes first and opens when you click the section in the navbar.
+- A subfolder becomes a group, named after its `index.md`'s heading (which the group then opens), or else after the
+  folder name.
+- An `order.yml` in any folder lists names to show first, in that order, one `- name` per line, with or without `.md`.
+  Everything else follows alphabetically.
+- A `toc.yml` in a folder is used as written instead, for that folder and everything in it.
+
+Generated tables of contents stay in `Library/EasyDocFX/`; Easy DocFX never writes into your folders, except to create
+missing starter files. Images and other files in a section folder are published with its pages.
+
+Link between pages with relative paths to the `.md` files, as you would on GitHub: `[Setup](../Manual/setup.md)`.
+Link to API pages with `xref` and the type's full name, `[Player](xref:MyGame.Player)`, and to the API's first page
+with `xref:easydocfx-api`.
+
 The settings are saved in `ProjectSettings/EasyDocFXSettings.asset`; commit it so your team builds the
 same site. Intermediate files stay in `Library/EasyDocFX/`.
