@@ -18,23 +18,30 @@ namespace EasyDocFX.Tests
         /// <summary>
         /// Entries resolve by asset or by name, a duplicate counts once, and an assembly Unity doesn't compile
         /// (such as the default Assembly-CSharp in a project without loose scripts) is skipped with a warning.
+        /// Added and removed defines change what the compiler sees, e.g. removing UNITY_EDITOR.
         /// </summary>
         [Test]
-        public void Collect_ResolvesEntriesAndSkipsMissingAssemblies()
+        public void Collect_ResolvesEntriesAndAppliesDefines()
         {
             var definition = AssetDatabase.LoadAssetAtPath<AssemblyDefinitionAsset>(k_FixtureDefinitionPath);
-            var entries = new[] { AssemblyEntry.FromDefinition(definition), AssemblyEntry.FromName(k_FixtureAssembly), AssemblyEntry.FromName("Missing.Assembly") };
+            var options = new CollectOptions
+            {
+                Assemblies = new[] { AssemblyEntry.FromDefinition(definition), AssemblyEntry.FromName(k_FixtureAssembly), AssemblyEntry.FromName("Missing.Assembly") },
+                AddDefines = new[] { "FIXTURE_EXTRA" },
+                RemoveDefines = new[] { "UNITY_EDITOR" },
+            };
             var warnings = new List<string>();
 
-            Manifest manifest = Collector.Collect(entries, "site", "Fixture", warnings);
+            Manifest manifest = Collector.Collect(options, warnings);
 
             Assert.That(manifest.Assemblies.Select(assembly => assembly.Name), Is.EqualTo(new[] { k_FixtureAssembly }));
             Assert.That(warnings, Has.Some.Contains("Missing.Assembly"));
+            Assert.That(manifest.Assemblies[0].Defines, Does.Contain("FIXTURE_EXTRA").And.Not.Contain("UNITY_EDITOR"));
         }
 
         /// <summary>
         /// The contract between the stages, end to end: the tool builds what the editor collects, with the
-        /// editor's defines. Needs the .NET SDK and DocFX, so it runs on developer machines; CI's Unity image
+        /// editor's defines and the default rules. Needs the .NET SDK and DocFX, so it runs on developer machines; CI's Unity image
         /// has no .NET SDK and covers the tool side in its own job.
         /// </summary>
         [Test]
@@ -48,7 +55,8 @@ namespace EasyDocFX.Tests
             string root = Path.Combine(Path.GetTempPath(), "EasyDocFX.Tests", Guid.NewGuid().ToString("N"));
             try
             {
-                Manifest manifest = Collector.Collect(new[] { AssemblyEntry.FromName(k_FixtureAssembly) }, Path.Combine(root, "site"), "Fixture", new List<string>());
+                var options = new CollectOptions { Assemblies = new[] { AssemblyEntry.FromName(k_FixtureAssembly) }, OutputFolder = Path.Combine(root, "site"), SiteTitle = "Fixture" };
+                Manifest manifest = Collector.Collect(options, new List<string>());
                 string manifestFile = Path.Combine(root, "work", "manifest.json");
                 Collector.Write(manifest, manifestFile);
 
@@ -58,6 +66,9 @@ namespace EasyDocFX.Tests
                 Assert.That(status.State, Is.EqualTo(BuildStatus.SUCCEEDED), status.Message);
                 string api = File.ReadAllText(Path.Combine(root, "work", "staging", "api", k_FixtureAssembly + ".FixtureComponent.yml"));
                 Assert.That(api, Does.Contain("uid: EasyDocFX.TestFixtures.FixtureComponent.EditorOnlyMethod"));
+                // The default rules, with Unity's own attributes: serialized private fields in, other private ones out.
+                Assert.That(api, Does.Contain("uid: EasyDocFX.TestFixtures.FixtureComponent.m_SerializedPrivateValue"));
+                Assert.That(api, Does.Not.Contain("uid: EasyDocFX.TestFixtures.FixtureComponent.m_PrivateValue"));
                 Assert.That(Path.Combine(root, "site", "index.html"), Does.Exist);
             }
             finally

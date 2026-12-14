@@ -27,6 +27,8 @@ internal static class DocfxConfig
                 // The generated projects reference DLLs only, so a restore has nothing to do; skipping it saves a
                 // "dotnet restore" process per assembly, which also prints past the log.
                 ["noRestore"] = true,
+                // ApiFilter decides about every symbol; DocFX must not drop private ones before asking it.
+                ["includePrivateMembers"] = true,
             }),
             ["build"] = new JsonObject
             {

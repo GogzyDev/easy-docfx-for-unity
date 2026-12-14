@@ -13,9 +13,18 @@ internal static class DocfxRunner
 {
     /// <summary>Reads the projects in the config's metadata section and writes the API YAML.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static Task ExtractMetadataAsync(string configFile, LogCounts counts)
+    public static Task ExtractMetadataAsync(string configFile, ApiFilter filter, LogCounts counts)
     {
-        return WithCountsAsync(counts, () => DotnetApiCatalog.GenerateManagedReferenceYamlFiles(configFile, new DotnetApiOptions()));
+        var options = new DotnetApiOptions
+        {
+            IncludeApi = symbol => filter.Decide(symbol) switch
+            {
+                true => SymbolIncludeState.Include,
+                false => SymbolIncludeState.Exclude,
+                null => SymbolIncludeState.Default,
+            },
+        };
+        return WithCountsAsync(counts, () => DotnetApiCatalog.GenerateManagedReferenceYamlFiles(configFile, options));
     }
 
     /// <summary>Builds the site from the config's build section.</summary>

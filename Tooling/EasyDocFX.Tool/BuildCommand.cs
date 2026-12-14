@@ -61,8 +61,10 @@ internal static class BuildCommand
             DocfxConfig.Write(manifest, work, DocfxHost.TemplatesFolder);
 
             Stage("Reading the API", 0.05);
-            await DocfxRunner.ExtractMetadataAsync(work.DocfxConfigFile, counts);
+            var filter = new ApiFilter(manifest);
+            await DocfxRunner.ExtractMetadataAsync(work.DocfxConfigFile, filter, counts);
             ThrowOnErrors(counts, "Reading the API");
+            log.WriteLine(filter.Summary);
 
             Stage("Building the site", 0.8);
             OutputFolder.Prepare(manifest.OutputFolder);

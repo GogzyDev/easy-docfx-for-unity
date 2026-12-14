@@ -25,11 +25,48 @@ namespace EasyDocFX
         [Tooltip("The assemblies to document: pick an assembly definition, or type the name of an assembly that has none, such as Assembly-CSharp.")]
         private List<AssemblyEntry> m_Assemblies = new List<AssemblyEntry> { AssemblyEntry.FromName("Assembly-CSharp") };
 
+        [SerializeField]
+        [Tooltip("The lowest visibility documented. Include rules can add members below it, such as serialized private fields.")]
+        private ApiScope m_ApiScope = ApiScope.Public;
+
+        [SerializeField]
+        [Tooltip("Document members that explicitly implement an interface (void IService.Run()) whenever the interface is documented.")]
+        private bool m_ExplicitInterfaceImplementations = true;
+
+        [SerializeField]
+        [Tooltip("Scripting defines added to the editor's, e.g. to document code under #if MY_FEATURE.")]
+        private List<string> m_AddDefines = new List<string>();
+
+        [SerializeField]
+        [Tooltip("Scripting defines removed from the editor's. Remove UNITY_EDITOR to leave out code under #if UNITY_EDITOR.")]
+        private List<string> m_RemoveDefines = new List<string>();
+
+        [SerializeField]
+        [Tooltip("Include rules document what the API scope leaves out; exclude rules leave things out and always win. "
+            + "Attribute rules also match attributes derived from the one named.")]
+        private List<ApiRule> m_Rules = ApiRule.CreateDefaults();
+
         public string OutputFolder => m_OutputFolder;
 
         public string SiteTitle => string.IsNullOrWhiteSpace(m_SiteTitle) ? PlayerSettings.productName : m_SiteTitle;
 
         public IReadOnlyList<AssemblyEntry> Assemblies => m_Assemblies;
+
+        /// <summary>Everything the collect stage reads, in the form it takes.</summary>
+        public CollectOptions ToCollectOptions()
+        {
+            return new CollectOptions
+            {
+                Assemblies = m_Assemblies,
+                OutputFolder = m_OutputFolder,
+                SiteTitle = SiteTitle,
+                ApiScope = m_ApiScope,
+                ExplicitInterfaceImplementations = m_ExplicitInterfaceImplementations,
+                AddDefines = m_AddDefines,
+                RemoveDefines = m_RemoveDefines,
+                Rules = m_Rules,
+            };
+        }
 
         private void OnEnable()
         {

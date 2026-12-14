@@ -36,33 +36,29 @@ namespace EasyDocFX
         {
             EasyDocFXSettings settings = EasyDocFXSettings.instance;
             var serializedSettings = new SerializedObject(settings);
+            PropertyField Field(string name, string label = null) => new PropertyField(serializedSettings.FindProperty(name), label);
 
-            // The spacing Unity's own settings pages use.
-            var page = new VisualElement();
-            page.style.paddingLeft = 10;
-            page.style.paddingTop = 1;
-            page.style.paddingRight = 4;
+            var page = new VisualElement().WithClass("easydocfx-page");
+            PackageStyles.Add(page, "Common", "SettingsPage");
             rootElement.Add(page);
+            page.Add(new Label("Easy DocFX").WithClass("easydocfx-page__title"));
 
-            var title = new Label("Easy DocFX");
-            title.style.fontSize = 19;
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.marginBottom = 10;
-            page.Add(title);
+            SerializedProperty assemblies = serializedSettings.FindProperty("m_Assemblies");
+            var addAssembly = new Button { text = "Add Compiled Assembly…", tooltip = "Pick from the assemblies Unity compiles in this project." }
+                .WithClass("easydocfx-settings__add-assembly");
+            addAssembly.clicked += () => AssemblyPicker.Show(addAssembly.worldBound, assemblies);
 
             m_SettingsFields = new VisualElement();
-            m_SettingsFields.Add(new PropertyField(serializedSettings.FindProperty("m_OutputFolder")));
-            m_SettingsFields.Add(new PropertyField(serializedSettings.FindProperty("m_SiteTitle")));
-            m_SettingsFields.Add(new PropertyField(serializedSettings.FindProperty("m_Assemblies")));
+            m_SettingsFields.Add(Field("m_OutputFolder"));
+            m_SettingsFields.Add(Field("m_SiteTitle"));
+            m_SettingsFields.Add(new Label("What to Document").WithClass("easydocfx-settings__header"));
+            m_SettingsFields.Add(Section(new PropertyField(assemblies), addAssembly));
+            m_SettingsFields.Add(Section(Field("m_ApiScope", "API Scope"), Field("m_ExplicitInterfaceImplementations")));
+            m_SettingsFields.Add(Section(Field("m_AddDefines"), Field("m_RemoveDefines")));
+            m_SettingsFields.Add(Section(Field("m_Rules")));
             page.Add(m_SettingsFields);
 
-            var buttons = new VisualElement();
-            buttons.style.flexDirection = FlexDirection.Row;
-            buttons.style.marginTop = 10;
-            m_RunButton = new Button(OnRunClicked);
-            m_RunButton.style.width = 120;
-            var spacer = new VisualElement();
-            spacer.style.flexGrow = 1;
+            m_RunButton = new Button(OnRunClicked).WithClass("easydocfx-settings__run");
             m_OpenSiteButton = new Button(OpenSite) { text = "Open site" };
             m_OpenLogButton = new Button(() => EditorUtility.OpenWithDefaultApp(WorkFolder.LogFile)) { text = "Open log" };
             var doctor = new Button(DoctorWindow.Open)
@@ -70,15 +66,15 @@ namespace EasyDocFX
                 text = "Doctor",
                 tooltip = "Checks the .NET SDK, DocFX and these settings, and says how to fix what Generate needs.",
             };
+            var buttons = new VisualElement().WithClass("easydocfx-settings__buttons");
             buttons.Add(m_RunButton);
-            buttons.Add(spacer);
+            buttons.Add(new VisualElement().WithClass("easydocfx-settings__spacer"));
             buttons.Add(m_OpenSiteButton);
             buttons.Add(m_OpenLogButton);
             buttons.Add(doctor);
             page.Add(buttons);
 
-            m_Status = new HelpBox();
-            m_Status.style.marginTop = 6;
+            m_Status = new HelpBox().WithClass("easydocfx-settings__status");
             page.Add(m_Status);
 
             page.Bind(serializedSettings);
@@ -89,6 +85,18 @@ namespace EasyDocFX
             });
             Generator.Changed += Refresh;
             Refresh();
+        }
+
+        /// <summary>A group of related fields, spaced from the next group.</summary>
+        private static VisualElement Section(params VisualElement[] children)
+        {
+            var section = new VisualElement().WithClass("easydocfx-settings__section");
+            foreach (VisualElement child in children)
+            {
+                section.Add(child);
+            }
+
+            return section;
         }
 
         public override void OnDeactivate()

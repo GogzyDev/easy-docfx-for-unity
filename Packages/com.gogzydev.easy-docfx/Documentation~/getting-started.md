@@ -37,9 +37,53 @@ cancel button in the Background Tasks window.
 | --- | --- | --- |
 | Output Folder | `_site` | Where the website is written, relative to the project folder. It is emptied before every build, so Easy DocFX only uses a new or empty folder, or one it made before. |
 | Site Title | Product name | Shown in the navbar and the browser tab. |
-| Assemblies | `Assembly-CSharp` | The assemblies to document. Pick an assembly definition asset (**Definition**), or type the name of an assembly that has none (**Name**), such as `Assembly-CSharp` for scripts outside assembly definitions. Entries Unity doesn't compile are skipped with a warning. |
 
-Code inside `#if UNITY_EDITOR` is documented, because Easy DocFX uses the editor's scripting defines.
+### What to document
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Assemblies | `Assembly-CSharp` | The assemblies to document. Pick an assembly definition asset (**Definition**), or type the name of an assembly that has none (**Name**), such as `Assembly-CSharp` for scripts outside assembly definitions. **Add Compiled Assembly…** lists every assembly Unity compiles. Entries Unity doesn't compile are skipped with a warning. |
+| API Scope | Public | The lowest visibility documented: **Public**, **Protected** (adds protected and protected internal), **Internal** (adds internal and private protected) or **Private** (everything). |
+| Explicit Interface Implementations | On | Documents members such as `void IService.Run()` whenever their interface is documented. |
+| Add Defines | None | Scripting defines added to the editor's, to document code under `#if` for them. |
+| Remove Defines | None | Scripting defines removed from the editor's. Remove `UNITY_EDITOR` to leave out editor-only code. |
+| Rules | See below | Include and exclude rules on top of the API scope. |
+
+Easy DocFX compiles your code with the editor's scripting defines, so code inside `#if UNITY_EDITOR` is documented
+unless you remove that define.
+
+### Rules
+
+Each rule has a checkbox to switch it on or off, then four parts:
+
+- **Include** documents what the API scope leaves out. **Exclude** leaves out what matches, and always wins over
+  include rules and the scope.
+- **Match by**, and the value it compares:
+  - **Attribute**: an attribute's short or full name, with or without the `Attribute` suffix. Attributes derived
+    from it match too, so `PropertyAttribute` matches `[Tooltip]` and `[Range]`. Add constructor arguments to match
+    only those: `EditorBrowsable(Never)`.
+  - **Namespace**: a namespace and every namespace inside it. `*` matches any text.
+  - **Name Pattern**: a type or member name, or a full name such as `MyGame.Player.Jump`. `*` matches any text, `?`
+    one character.
+  - **Source Path**: files relative to the project folder, such as `Assets/Scripts/Debug/**`. `*` stays within a
+    folder and `**` crosses folders; a pattern without `/` matches file names in any folder, such as `*.g.cs`. A type
+    or member matches when all the files that declare it do.
+- **Applies to**: types, members or both. Leaving out a type leaves out its members, and include rules on members
+  only take effect in types that are documented.
+
+The default rules, which you can switch off or delete:
+
+| Rule | Why |
+| --- | --- |
+| Include, Attribute, `UnityEngine.SerializeField`, Members | Private fields the Inspector shows. |
+| Include, Attribute, `UnityEngine.SerializeReference`, Members | The same, for managed references. |
+| Exclude, Attribute, `System.CodeDom.Compiler.GeneratedCode`, Both | Code made by generators. |
+| Exclude, Attribute, `System.Runtime.CompilerServices.CompilerGenerated`, Both | Code made by the compiler. |
+| Exclude, Source Path, `*.g.cs`, Both | Generator output without an attribute. |
+| Exclude, Attribute, `System.ComponentModel.EditorBrowsable(Never)`, Both | APIs hidden from code completion. |
+
+`build.log` (**Open log**) says how many of your types and members were documented, and how many the rules added or
+removed.
 
 The settings are saved in `ProjectSettings/EasyDocFXSettings.asset`; commit it so your team builds the
 same site. Intermediate files stay in `Library/EasyDocFX/`.

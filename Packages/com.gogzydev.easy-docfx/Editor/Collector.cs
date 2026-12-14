@@ -19,17 +19,16 @@ namespace EasyDocFX
         private const string k_ScriptAssembliesFolder = "Library/ScriptAssemblies/";
 
         /// <summary>Builds the manifest from the settings and what Unity compiles.</summary>
-        /// <param name="warnings">Receives entries that were skipped, worded for the user.</param>
+        /// <param name="warnings">Receives entries and rules that were skipped, worded for the user.</param>
         /// <exception cref="InvalidOperationException">No entry names an assembly Unity compiles.</exception>
         public static Manifest Collect(EasyDocFXSettings settings, List<string> warnings)
         {
-            return Collect(settings.Assemblies, settings.OutputFolder, settings.SiteTitle, warnings);
+            return Collect(settings.ToCollectOptions(), warnings);
         }
 
-        /// <param name="outputFolder">The site folder, absolute or relative to the project.</param>
-        internal static Manifest Collect(IReadOnlyList<AssemblyEntry> entries, string outputFolder, string siteTitle, List<string> warnings)
+        internal static Manifest Collect(CollectOptions options, List<string> warnings)
         {
-            List<Assembly> selected = SelectAssemblies(entries, warnings);
+            List<Assembly> selected = SelectAssemblies(options.Assemblies, warnings);
             if (selected.Count == 0)
             {
                 throw new InvalidOperationException(NO_ASSEMBLIES_MESSAGE);
@@ -38,8 +37,11 @@ namespace EasyDocFX
             var manifest = new Manifest
             {
                 ProjectFolder = Path.GetFullPath("."),
-                OutputFolder = Path.GetFullPath(outputFolder),
-                SiteTitle = siteTitle,
+                OutputFolder = Path.GetFullPath(options.OutputFolder),
+                SiteTitle = options.SiteTitle,
+                ApiScope = options.ApiScope.ToString(),
+                ExplicitInterfaceImplementations = options.ExplicitInterfaceImplementations,
+                Rules = CollectRules(options.Rules, warnings),
             };
             foreach (Assembly assembly in selected)
             {
@@ -48,7 +50,7 @@ namespace EasyDocFX
                     Name = assembly.name,
                     SourceFiles = assembly.sourceFiles.Select(ToAbsolutePath).ToList(),
                     References = assembly.allReferences.Select(SnapshotReference).ToList(),
-                    Defines = assembly.defines.ToList(),
+                    Defines = ApplyDefines(assembly.defines, options.AddDefines, options.RemoveDefines),
                     Analyzers = assembly.compilerOptions.RoslynAnalyzerDllPaths.Select(ToAbsolutePath).ToList(),
                     LanguageVersion = assembly.compilerOptions.LanguageVersion,
                     AllowUnsafeCode = assembly.compilerOptions.AllowUnsafeCode,
@@ -56,6 +58,45 @@ namespace EasyDocFX
             }
 
             return manifest;
+        }
+
+        /// <summary>The assembly's own defines with the user's changes; the editor's, so #if UNITY_EDITOR code is in by default.</summary>
+        private static List<string> ApplyDefines(IEnumerable<string> defines, IEnumerable<string> add, IEnumerable<string> remove)
+        {
+            var removed = new HashSet<string>(remove.Select(define => define.Trim()));
+            return defines.Concat(add.Select(define => define.Trim()))
+                .Where(define => define.Length > 0 && !removed.Contains(define))
+                .Distinct()
+                .ToList();
+        }
+
+        private static List<ManifestRule> CollectRules(IReadOnlyList<ApiRule> rules, List<string> warnings)
+        {
+            var collected = new List<ManifestRule>();
+            for (int i = 0; i < rules.Count; i++)
+            {
+                ApiRule rule = rules[i];
+                if (!rule.Enabled)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(rule.Value))
+                {
+                    warnings.Add($"Rule {i + 1} has no value and was skipped.");
+                    continue;
+                }
+
+                collected.Add(new ManifestRule
+                {
+                    Action = rule.Action.ToString(),
+                    MatchBy = rule.MatchBy.ToString(),
+                    Value = rule.Value.Trim(),
+                    AppliesTo = rule.AppliesTo.ToString(),
+                });
+            }
+
+            return collected;
         }
 
         public static void Write(Manifest manifest, string path)

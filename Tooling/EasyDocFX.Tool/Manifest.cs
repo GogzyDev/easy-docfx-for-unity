@@ -24,11 +24,25 @@ internal sealed record Manifest
 
     public required IReadOnlyList<ManifestAssembly> Assemblies { get; init; }
 
-    // Property names as declared (PascalCase), matching the field names Unity's JsonUtility writes.
+    /// <summary>The lowest visibility documented without a rule.</summary>
+    public ApiScope ApiScope { get; init; } = ApiScope.Public;
+
+    /// <summary>Whether explicit interface implementations are documented when their interface is.</summary>
+    public bool ExplicitInterfaceImplementations { get; init; } = true;
+
+    /// <summary>The enabled include and exclude rules, in the order the user listed them.</summary>
+    public IReadOnlyList<ApiRule> Rules { get; init; } = [];
+
+    // Property names as declared (PascalCase), matching the field names Unity's JsonUtility writes; enums by
+    // name, which the editor writes as strings so the file stays readable.
     private static readonly JsonSerializerOptions s_JsonOptions = new()
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+        Converters = { new JsonStringEnumConverter() },
     };
+
+    /// <summary>Writes the manifest the way the editor does; for tests and tools that build one by hand.</summary>
+    public string ToJson() => JsonSerializer.Serialize(this, s_JsonOptions);
 
     /// <summary>Reads a manifest, refusing a schema version this tool wasn't written for.</summary>
     /// <exception cref="ToolException">The file is missing, unreadable or from another version.</exception>
@@ -83,4 +97,63 @@ internal sealed record ManifestAssembly
     public string LanguageVersion { get; init; } = "latest";
 
     public bool AllowUnsafeCode { get; init; }
+}
+
+/// <summary>The lowest visibility documented, from most to least restrictive.</summary>
+internal enum ApiScope
+{
+    /// <summary>Public types and members only.</summary>
+    Public,
+
+    /// <summary>Also protected and protected internal: what code in other assemblies can reach by inheriting.</summary>
+    Protected,
+
+    /// <summary>Also internal and private protected: everything the assembly itself can reach.</summary>
+    Internal,
+
+    /// <summary>Everything.</summary>
+    Private,
+}
+
+internal enum RuleAction
+{
+    Include,
+    Exclude,
+}
+
+internal enum RuleMatch
+{
+    /// <summary>An attribute or one derived from it, optionally with constructor arguments: <c>EditorBrowsable(Never)</c>.</summary>
+    Attribute,
+
+    /// <summary>A namespace and the namespaces inside it; <c>*</c> and <c>?</c> allowed.</summary>
+    Namespace,
+
+    /// <summary>The symbol's name or full name; <c>*</c> and <c>?</c> allowed.</summary>
+    NamePattern,
+
+    /// <summary>
+    /// The files that declare the symbol, relative to the project; <c>*</c> stays within a folder and <c>**</c>
+    /// crosses folders. A pattern without <c>/</c> matches the file name in any folder.
+    /// </summary>
+    SourcePath,
+}
+
+internal enum RuleTarget
+{
+    Types,
+    Members,
+    Both,
+}
+
+/// <summary>One include or exclude rule from the settings.</summary>
+internal sealed record ApiRule
+{
+    public RuleAction Action { get; init; }
+
+    public RuleMatch MatchBy { get; init; }
+
+    public required string Value { get; init; }
+
+    public RuleTarget AppliesTo { get; init; } = RuleTarget.Both;
 }

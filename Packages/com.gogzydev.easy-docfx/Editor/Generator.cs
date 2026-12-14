@@ -86,7 +86,7 @@ namespace EasyDocFX
             {
                 foreach (string warning in warnings)
                 {
-                    Debug.LogWarning($"Easy DocFX: {warning} Fix the Assemblies list in Project Settings > Easy DocFX.");
+                    Debug.LogWarning($"Easy DocFX: {warning} Fix it in Project Settings > Easy DocFX.");
                 }
             }
 

@@ -18,3 +18,38 @@ MonoBehaviour:
   - m_Source: 0
     m_Name: 
     m_Definition: {fileID: 5897886265953266890, guid: 8096c1547129f5ac58250d7a3bf20d1e, type: 3}
+  m_ApiScope: 0
+  m_ExplicitInterfaceImplementations: 1
+  m_AddDefines: []
+  m_RemoveDefines: []
+  m_Rules:
+  - m_Enabled: 1
+    m_Action: 0
+    m_MatchBy: 0
+    m_Value: UnityEngine.SerializeField
+    m_AppliesTo: 2
+  - m_Enabled: 1
+    m_Action: 0
+    m_MatchBy: 0
+    m_Value: UnityEngine.SerializeReference
+    m_AppliesTo: 2
+  - m_Enabled: 1
+    m_Action: 1
+    m_MatchBy: 0
+    m_Value: System.CodeDom.Compiler.GeneratedCode
+    m_AppliesTo: 0
+  - m_Enabled: 1
+    m_Action: 1
+    m_MatchBy: 0
+    m_Value: System.Runtime.CompilerServices.CompilerGenerated
+    m_AppliesTo: 0
+  - m_Enabled: 1
+    m_Action: 1
+    m_MatchBy: 3
+    m_Value: '*.g.cs'
+    m_AppliesTo: 0
+  - m_Enabled: 1
+    m_Action: 1
+    m_MatchBy: 0
+    m_Value: System.ComponentModel.EditorBrowsable(Never)
+    m_AppliesTo: 0

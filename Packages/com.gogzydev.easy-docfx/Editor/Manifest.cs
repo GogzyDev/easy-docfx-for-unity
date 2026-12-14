@@ -17,6 +17,21 @@ namespace EasyDocFX
         public string OutputFolder;
         public string SiteTitle;
         public List<ManifestAssembly> Assemblies = new List<ManifestAssembly>();
+
+        // Enums as names: JsonUtility would write numbers, which the tool can't tell apart from a reordering.
+        public string ApiScope;
+        public bool ExplicitInterfaceImplementations;
+        public List<ManifestRule> Rules = new List<ManifestRule>();
+    }
+
+    /// <summary>An enabled rule, with its enums as names.</summary>
+    [Serializable]
+    internal sealed class ManifestRule
+    {
+        public string Action;
+        public string MatchBy;
+        public string Value;
+        public string AppliesTo;
     }
 
     /// <summary>One assembly as Unity compiles it; all paths are absolute.</summary>
