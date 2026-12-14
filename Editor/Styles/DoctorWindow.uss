@@ -1,0 +1,50 @@
+/* Tools > Documentation > Doctor. */
+
+.easydocfx-doctor__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 6px 0 6px;
+}
+
+.easydocfx-doctor__intro {
+    white-space: normal;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.easydocfx-doctor__results {
+    flex-grow: 1;
+}
+
+.easydocfx-doctor__results .unity-scroll-view__content-container {
+    padding: 0 6px 6px 6px;
+}
+
+.easydocfx-doctor__row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-top: 6px;
+}
+
+.easydocfx-doctor__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+.easydocfx-doctor__name {
+    width: 100px;
+    flex-shrink: 0;
+    -unity-font-style: bold;
+}
+
+.easydocfx-doctor__message {
+    white-space: normal;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.easydocfx-doctor__fix {
+    flex-shrink: 0;
+}

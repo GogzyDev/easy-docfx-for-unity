@@ -1,0 +1,19 @@
+{
+  "name": "com.gogzydev.easy-docfx",
+  "version": "0.1.0",
+  "displayName": "Easy DocFX",
+  "description": "Configure, generate and preview DocFX documentation for your Unity project from Project Settings or CI.",
+  "unity": "6000.6",
+  "license": "MIT",
+  "documentationUrl": "https://gogzydev.github.io/easy-docfx-for-unity/",
+  "changelogUrl": "https://github.com/gogzydev/easy-docfx-for-unity/blob/main/Packages/com.gogzydev.easy-docfx/CHANGELOG.md",
+  "author": { "name": "GogzyDev", "url": "https://github.com/gogzydev" },
+  "keywords": ["docfx", "documentation", "api", "docs"],
+  "samples": [
+    {
+      "displayName": "GitHub Actions Workflow",
+      "description": "Generates the documentation with GameCI and publishes it to GitHub Pages on every push.",
+      "path": "Samples~/GitHubActions"
+    }
+  ]
+}

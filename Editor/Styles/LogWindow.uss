@@ -1,0 +1,45 @@
+/* Tools > Documentation > Log. */
+
+.easydocfx-log__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px;
+}
+
+.easydocfx-log__summary {
+    white-space: normal;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.easydocfx-log__list {
+    flex-grow: 1;
+}
+
+.easydocfx-log__row {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 3px 6px;
+}
+
+.easydocfx-log__icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
+.easydocfx-log__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.easydocfx-log__message {
+    white-space: normal;
+}
+
+.easydocfx-log__location {
+    color: var(--unity-colors-default-text-hover);
+    opacity: 0.7;
+    font-size: 11px;
+}

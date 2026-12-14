@@ -1,0 +1,55 @@
+/* Shared by Easy DocFX's settings pages (Project Settings and Preferences). */
+
+/* The spacing Unity's own settings pages use. */
+.easydocfx-page {
+    padding-left: 10px;
+    padding-top: 1px;
+    padding-right: 4px;
+}
+
+.easydocfx-page__title {
+    font-size: 19px;
+    -unity-font-style: bold;
+    margin-bottom: 10px;
+}
+
+/* Layout helpers for fields laid out on one line (property drawers, Preferences). */
+.easydocfx-row {
+    flex-direction: row;
+}
+
+.easydocfx-grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* Assemblies list entries: the source picker, then the name or the asset. */
+.easydocfx-assembly-entry__source {
+    width: 100px;
+}
+
+/* Rules list entries, read as a sentence: "Exclude, Attribute, value, Both". */
+.easydocfx-api-rule__action {
+    width: 75px;
+}
+
+.easydocfx-api-rule__match-by {
+    width: 105px;
+}
+
+.easydocfx-api-rule__applies-to {
+    width: 80px;
+}
+
+/* Sections list entries: kind, navbar name, then the folder. */
+.easydocfx-site-section__kind {
+    width: 80px;
+}
+
+.easydocfx-cross-reference__kind {
+    width: 80px;
+}
+
+.easydocfx-site-section__name {
+    width: 150px;
+}
