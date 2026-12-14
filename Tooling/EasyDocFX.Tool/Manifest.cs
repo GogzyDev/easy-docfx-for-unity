@@ -39,6 +39,47 @@ internal sealed record Manifest
     /// <summary>The navbar, in order. Without the API section no API is generated.</summary>
     public IReadOnlyList<SiteSection> Sections { get; init; } = [new SiteSection { Name = "API", Kind = SectionKind.Api }];
 
+    /// <summary>Absolute paths of the logo and favicon images; empty for DocFX's own.</summary>
+    public string LogoFile { get; init; } = "";
+
+    public string FaviconFile { get; init; } = "";
+
+    /// <summary>Footer HTML with the tokens {date}, {version} and {unityVersion}; empty for DocFX's own footer.</summary>
+    public string FooterText { get; init; } = "";
+
+    /// <summary>The project's version (Player Settings), for the {version} token.</summary>
+    public string ProjectVersion { get; init; } = "";
+
+    /// <summary>The editor's version, such as 6000.6.7f1: the {unityVersion} token and which Unity xref map to use.</summary>
+    public string UnityVersion { get; init; } = "";
+
+    /// <summary>The page elements shown; the others are hidden.</summary>
+    public IReadOnlyList<PageElement> PageElements { get; init; } = Enum.GetValues<PageElement>();
+
+    /// <summary>"View source" and "Edit this page" links, from the git repository the files are in.</summary>
+    public bool SourceLinks { get; init; } = true;
+
+    /// <summary>Overrides the repository URL the source links use; empty to read it from git.</summary>
+    public string RepositoryUrl { get; init; } = "";
+
+    /// <summary>Overrides the branch the source links use; empty to read it from git.</summary>
+    public string RepositoryBranch { get; init; } = "";
+
+    public InheritanceLists InheritanceLists { get; init; } = InheritanceLists.Implementers;
+
+    public InheritedMembers InheritedMembers { get; init; } = InheritedMembers.FromDocumentedTypes;
+
+    /// <summary>Where links to other sites' APIs come from. The editor adds the Unity entry by default.</summary>
+    public IReadOnlyList<CrossReference> CrossReferences { get; init; } = [];
+
+    /// <summary>Absolute path of a folder with main.css and main.js layered over the site's look; empty for none.</summary>
+    public string CustomTemplateFolder { get; init; } = "";
+
+    /// <summary>Attributes left out of syntax blocks and attribute lists; attributes derived from them too.</summary>
+    public IReadOnlyList<string> HiddenAttributes { get; init; } = [];
+
+    public TooltipHandling TooltipHandling { get; init; } = TooltipHandling.SummaryOrRemarks;
+
     // Property names as declared (PascalCase), matching the field names Unity's JsonUtility writes; enums by
     // name, which the editor writes as strings so the file stays readable.
     private static readonly JsonSerializerOptions s_JsonOptions = new()
@@ -182,4 +223,67 @@ internal sealed record SiteSection
 
     /// <summary>Absolute path of a folder section's pages; empty for the API.</summary>
     public string Folder { get; init; } = "";
+}
+
+/// <summary>Parts of each page that can be hidden.</summary>
+internal enum PageElement
+{
+    Search,
+    Navbar,
+    Breadcrumbs,
+    TableOfContents,
+    TableOfContentsFilter,
+    RightRail,
+    NextPrevious,
+}
+
+/// <summary>Which lists of related types API pages show.</summary>
+internal enum InheritanceLists
+{
+    /// <summary>Neither implementing nor derived types.</summary>
+    Off,
+
+    /// <summary>Interface pages list the types that implement them.</summary>
+    Implementers,
+
+    /// <summary>Interface pages list implementing types, and class pages their derived types.</summary>
+    ImplementersAndDerivedTypes,
+}
+
+/// <summary>Which inherited members API pages list.</summary>
+internal enum InheritedMembers
+{
+    All,
+
+    /// <summary>Only those inherited from types in this site, not from System.Object or MonoBehaviour.</summary>
+    FromDocumentedTypes,
+}
+
+/// <summary>What to do with Unity's [Tooltip] texts.</summary>
+internal enum TooltipHandling
+{
+    None,
+
+    /// <summary>The tooltip becomes the summary of a member without one, or is added to its remarks.</summary>
+    SummaryOrRemarks,
+}
+
+internal enum CrossReferenceKind
+{
+    /// <summary>The Unity Scripting Reference for the project's Unity version, downloaded and cached.</summary>
+    Unity,
+
+    /// <summary>An xrefmap.yml at a URL.</summary>
+    Url,
+
+    /// <summary>An xrefmap.yml on disk.</summary>
+    File,
+}
+
+internal sealed record CrossReference
+{
+    public CrossReferenceKind Kind { get; init; }
+
+    /// <summary>The URL or absolute file path; empty for Unity.</summary>
+    public string Value { get; init; } = "";
 }

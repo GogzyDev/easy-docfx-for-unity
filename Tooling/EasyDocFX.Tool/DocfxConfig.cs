@@ -12,7 +12,8 @@ internal static class DocfxConfig
     private static readonly JsonSerializerOptions s_JsonOptions = new() { WriteIndented = true };
 
     /// <param name="templatesFolder">The docfx package's templates folder; DocFX only finds its templates by path when hosted.</param>
-    public static void Write(Manifest manifest, WorkFolder work, SiteContent site, string templatesFolder)
+    /// <param name="xrefMaps">The cross-reference maps: URLs and absolute file paths.</param>
+    public static void Write(Manifest manifest, WorkFolder work, SiteContent site, SiteTemplate template, string templatesFolder, IEnumerable<string> xrefMaps)
     {
         var content = new JsonArray(new JsonObject
         {
@@ -25,19 +26,16 @@ internal static class DocfxConfig
 
         var config = new JsonObject
         {
-            ["metadata"] = site.HasApi ? new JsonArray(Metadata(work)) : new JsonArray(),
+            ["metadata"] = site.HasApi ? new JsonArray(Metadata(manifest, work)) : new JsonArray(),
             ["build"] = new JsonObject
             {
                 ["content"] = content,
                 ["resource"] = resource,
                 ["output"] = manifest.OutputFolder,
-                ["template"] = new JsonArray(Path.Combine(templatesFolder, "default"), Path.Combine(templatesFolder, "modern")),
-                ["globalMetadata"] = new JsonObject
-                {
-                    ["_appTitle"] = manifest.SiteTitle,
-                    ["_appName"] = manifest.SiteTitle,
-                    ["_enableSearch"] = true,
-                },
+                ["template"] = new JsonArray(Path.Combine(templatesFolder, "default"), Path.Combine(templatesFolder, "modern"), work.TemplateFolder),
+                ["xref"] = new JsonArray(xrefMaps.Select(map => (JsonNode)map).ToArray()),
+                ["disableGitFeatures"] = !manifest.SourceLinks,
+                ["globalMetadata"] = GlobalMetadata(manifest, template),
             },
         };
 
@@ -45,7 +43,56 @@ internal static class DocfxConfig
         File.WriteAllText(work.DocfxConfigFile, config.ToJsonString(s_JsonOptions));
     }
 
-    private static JsonObject Metadata(WorkFolder work)
+    /// <summary>The template's settings, for every page.</summary>
+    private static JsonObject GlobalMetadata(Manifest manifest, SiteTemplate template)
+    {
+        var metadata = new JsonObject
+        {
+            ["_appTitle"] = manifest.SiteTitle,
+            ["_appName"] = manifest.SiteTitle,
+            ["_enableSearch"] = Shows(PageElement.Search),
+            ["_disableNavbar"] = !Shows(PageElement.Navbar),
+            ["_disableBreadcrumb"] = !Shows(PageElement.Breadcrumbs),
+            ["_disableToc"] = !Shows(PageElement.TableOfContents),
+            ["_disableTocFilter"] = !Shows(PageElement.TableOfContentsFilter),
+            ["_disableAffix"] = !Shows(PageElement.RightRail),
+            ["_disableNextArticle"] = !Shows(PageElement.NextPrevious),
+            ["_disableContribution"] = !manifest.SourceLinks,
+        };
+        Add("_appLogoPath", template.LogoPath);
+        Add("_appFaviconPath", template.FaviconPath);
+        Add("_appFooter", template.Footer);
+        if (manifest.SourceLinks && (manifest.RepositoryUrl.Length > 0 || manifest.RepositoryBranch.Length > 0))
+        {
+            // Read for "Edit this page"; ApiPages does the same for the API's "View source".
+            var contribute = new JsonObject();
+            if (manifest.RepositoryUrl.Length > 0)
+            {
+                contribute["repo"] = manifest.RepositoryUrl;
+            }
+
+            if (manifest.RepositoryBranch.Length > 0)
+            {
+                contribute["branch"] = manifest.RepositoryBranch;
+            }
+
+            metadata["_gitContribute"] = contribute;
+        }
+
+        return metadata;
+
+        bool Shows(PageElement element) => manifest.PageElements.Contains(element);
+
+        void Add(string key, string value)
+        {
+            if (value.Length > 0)
+            {
+                metadata[key] = value;
+            }
+        }
+    }
+
+    private static JsonObject Metadata(Manifest manifest, WorkFolder work)
     {
         return new JsonObject
         {
@@ -60,6 +107,8 @@ internal static class DocfxConfig
             ["noRestore"] = true,
             // ApiFilter decides about every symbol; DocFX must not drop private ones before asking it.
             ["includePrivateMembers"] = true,
+            // Without git features the YAML has no repository, so pages get no "View source" links.
+            ["disableGitFeatures"] = !manifest.SourceLinks,
         };
     }
 

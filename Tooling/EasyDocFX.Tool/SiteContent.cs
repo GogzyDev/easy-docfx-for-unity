@@ -360,11 +360,7 @@ internal sealed class SiteContent
         return unique;
     }
 
-    private void Warn(string message)
-    {
-        m_Log.WriteLine($"warning: {message}");
-        Interlocked.Increment(ref m_Counts.Warnings);
-    }
+    private void Warn(string message) => m_Counts.Warn(m_Log, message);
 
     private static void AppendPage(StringBuilder toc, string indent, string href)
     {

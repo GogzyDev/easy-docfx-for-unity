@@ -61,3 +61,20 @@ MonoBehaviour:
   - m_Kind: 0
     m_Name: API
     m_Folder: 
+  m_Presentation:
+    m_LogoFile: Assets/TestFixtures/Branding/logo.svg
+    m_FaviconFile: Assets/TestFixtures/Branding/logo.svg
+    m_FooterText: Generated on {date}
+    m_PageElements: -1
+    m_SourceLinks: 1
+    m_RepositoryUrl: 
+    m_RepositoryBranch: 
+    m_InheritanceLists: 1
+    m_InheritedMembers: 1
+    m_CrossReferences:
+    - m_Kind: 0
+      m_Value: 
+    m_CustomFolder: 
+    m_HiddenAttributes:
+    - Tooltip
+    m_TooltipHandling: 1

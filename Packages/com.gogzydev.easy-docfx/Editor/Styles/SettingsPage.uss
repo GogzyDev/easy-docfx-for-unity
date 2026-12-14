@@ -23,6 +23,12 @@
     margin-bottom: 10px;
 }
 
+/* Fields that only matter when the one above them is on. */
+.easydocfx-settings__indented {
+    margin-left: 15px;
+    margin-bottom: 0;
+}
+
 /* Sits on the Assemblies list's footer row, left of its + and - buttons. */
 .easydocfx-settings__add-assembly {
     position: absolute;

@@ -24,4 +24,7 @@ internal sealed class WorkFolder(string root)
     public string StagingFolder => Path.Combine(Root, "staging");
 
     public string ApiFolder => Path.Combine(StagingFolder, "api");
+
+    /// <summary>A template layered over DocFX's own: branding, custom CSS/JS and the partials the settings need.</summary>
+    public string TemplateFolder => Path.Combine(Root, "template");
 }

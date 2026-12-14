@@ -111,5 +111,30 @@ Link between pages with relative paths to the `.md` files, as you would on GitHu
 Link to API pages with `xref` and the type's full name, `[Player](xref:MyGame.Player)`, and to the API's first page
 with `xref:easydocfx-api`.
 
+### Presentation
+
+These settings change how pages look and what API pages show, never which types and members are documented.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Logo, Favicon | DocFX's | Images for the navbar and the browser tab, relative to the project. |
+| Footer Text | `Generated on {date}` | HTML at the bottom of every page. `{date}` is the generation date, `{version}` the version in Player Settings and `{unityVersion}` the editor's. Empty shows "Made with docfx". |
+| Page Elements | Everything | The parts of each page to show: search, navbar, breadcrumbs, table of contents, its filter, the right rail and next/previous links. |
+| Source Links | On | "View source" and "Edit this page" links to the git repository the project is in. **Repository URL** and **Repository Branch** point them elsewhere, e.g. at a public mirror; empty reads both from git. |
+| Inheritance Lists | Implementers | Lists of related types: none, the types implementing an interface (on its page), or those plus the types derived from a class. |
+| Inherited Members | From Documented Types | **All** also lists the dozens of members every MonoBehaviour inherits from `Object` and `Component`. |
+| Cross-References | Unity | Other sites' APIs to link to. **Unity** links Unity types to the Scripting Reference for your Unity version; **URL** and **File** take another DocFX site's `xrefmap.yml`. |
+| Custom CSS/JS | None | A folder, relative to the project, whose `main.css` and `main.js` are added to every page. Other files in it are published next to them, in the site's `public/` folder, so `main.css` can use them by relative path. `main.js` is a module; its default export configures DocFX's template. |
+| Hidden Attributes | `Tooltip` | Attributes left out of the code shown on API pages; an entry also hides the attributes derived from it. |
+| Tooltip Handling | Summary Or Remarks | What to do with a field's `[Tooltip]` text: it becomes the summary of a field without one, or is added to its remarks. **None** leaves it out; the settings page warns if it is then hidden too. |
+
+The Unity cross-reference map comes from the [UnityXrefMaps](https://github.com/NormandErwan/UnityXrefMaps) project.
+It is about 30 MB per Unity version, downloaded on the first Generate and kept for a month in your user data folder
+(`~/.local/share/EasyDocFX` on Linux, `%LOCALAPPDATA%\EasyDocFX` on Windows, `~/Library/Application Support/EasyDocFX`
+on macOS) for all your projects. Without a connection the build goes on with the copy it has, or without Unity links
+and a warning.
+
+The footer date is read from `site-stamp.json` when a page opens, so regenerating doesn't change every page.
+
 The settings are saved in `ProjectSettings/EasyDocFXSettings.asset`; commit it so your team builds the
 same site. Intermediate files stay in `Library/EasyDocFX/`.

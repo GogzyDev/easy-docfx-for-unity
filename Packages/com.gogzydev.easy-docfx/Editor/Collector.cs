@@ -46,9 +46,10 @@ namespace EasyDocFX
                 ApiScope = options.ApiScope.ToString(),
                 ExplicitInterfaceImplementations = options.ExplicitInterfaceImplementations,
                 Rules = CollectRules(options.Rules, warnings),
-                HomePage = string.IsNullOrWhiteSpace(options.HomePage) ? "" : ToAbsolutePath(options.HomePage.Trim()),
+                HomePage = OptionalPath(options.HomePage),
                 Sections = sections,
             };
+            AddPresentation(manifest, options.Presentation, warnings);
             foreach (Assembly assembly in selected)
             {
                 manifest.Assemblies.Add(new ManifestAssembly
@@ -74,6 +75,50 @@ namespace EasyDocFX
                 .Where(define => define.Length > 0 && !removed.Contains(define))
                 .Distinct()
                 .ToList();
+        }
+
+        private static void AddPresentation(Manifest manifest, Presentation presentation, List<string> warnings)
+        {
+            manifest.LogoFile = OptionalPath(presentation.LogoFile);
+            manifest.FaviconFile = OptionalPath(presentation.FaviconFile);
+            manifest.FooterText = presentation.FooterText ?? "";
+            manifest.ProjectVersion = PlayerSettings.bundleVersion;
+            manifest.UnityVersion = Application.unityVersion;
+            manifest.PageElements = Enum.GetValues(typeof(PageElements)).Cast<PageElements>()
+                .Where(element => presentation.PageElements.HasFlag(element))
+                .Select(element => element.ToString())
+                .ToList();
+            manifest.SourceLinks = presentation.SourceLinks;
+            manifest.RepositoryUrl = presentation.RepositoryUrl?.Trim() ?? "";
+            manifest.RepositoryBranch = presentation.RepositoryBranch?.Trim() ?? "";
+            manifest.InheritanceLists = presentation.InheritanceLists.ToString();
+            manifest.InheritedMembers = presentation.InheritedMembers.ToString();
+            manifest.CustomTemplateFolder = OptionalPath(presentation.CustomFolder);
+            manifest.HiddenAttributes = presentation.HiddenAttributes.Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()).ToList();
+            manifest.TooltipHandling = presentation.TooltipHandling.ToString();
+
+            IReadOnlyList<CrossReference> references = presentation.CrossReferences;
+            for (int i = 0; i < references.Count; i++)
+            {
+                CrossReference reference = references[i];
+                string value = reference.Value?.Trim() ?? "";
+                if (reference.Kind != CrossReferenceKind.Unity && value.Length == 0)
+                {
+                    warnings.Add($"Cross-reference {i + 1} has no {(reference.Kind == CrossReferenceKind.Url ? "URL" : "file")} and was skipped.");
+                    continue;
+                }
+
+                manifest.CrossReferences.Add(new ManifestCrossReference
+                {
+                    Kind = reference.Kind.ToString(),
+                    Value = reference.Kind == CrossReferenceKind.File ? ToAbsolutePath(value) : reference.Kind == CrossReferenceKind.Url ? value : "",
+                });
+            }
+        }
+
+        private static string OptionalPath(string path)
+        {
+            return string.IsNullOrWhiteSpace(path) ? "" : ToAbsolutePath(path.Trim());
         }
 
         private static List<ManifestSection> CollectSections(IReadOnlyList<SiteSection> sections, List<string> warnings)

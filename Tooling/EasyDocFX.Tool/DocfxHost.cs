@@ -23,9 +23,12 @@ internal static class DocfxHost
         .Single(attribute => attribute.Key == "DocfxVersion").Value!;
 
     /// <summary>Where this DocFX version is installed, as a dotnet tool path, e.g. ~/.local/share/EasyDocFX/docfx/2.82.0.</summary>
-    public static string InstallFolder => Path.Combine(
+    public static string InstallFolder => Path.Combine(UserDataFolder, k_PackageId, Version);
+
+    /// <summary>Per-user downloads shared by all projects, e.g. ~/.local/share/EasyDocFX.</summary>
+    public static string UserDataFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create),
-        "EasyDocFX", k_PackageId, Version);
+        "EasyDocFX");
 
     /// <summary>The unpacked docfx package inside the tool path.</summary>
     private static string PackageFolder => Path.Combine(InstallFolder, ".store", k_PackageId, Version, k_PackageId, Version);

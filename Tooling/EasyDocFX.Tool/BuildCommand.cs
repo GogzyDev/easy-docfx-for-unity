@@ -60,22 +60,28 @@ internal static class BuildCommand
             var site = new SiteContent(manifest, work, log, counts);
             site.CreateStarterFiles();
             site.WriteStaging();
-            DocfxConfig.Write(manifest, work, site, DocfxHost.TemplatesFolder);
+            var template = new SiteTemplate(manifest, work, log, counts);
+            template.Write(DocfxHost.TemplatesFolder);
+            List<string> xrefMaps = await XrefMapsAsync(manifest, log, counts);
+            DocfxConfig.Write(manifest, work, site, template, DocfxHost.TemplatesFolder, xrefMaps);
 
             if (site.HasApi)
             {
                 ProjectFiles.Write(manifest, work);
                 Stage("Reading the API", 0.05);
                 var filter = new ApiFilter(manifest);
-                await DocfxRunner.ExtractMetadataAsync(work.DocfxConfigFile, filter, counts);
+                var pages = new ApiPages(manifest);
+                await DocfxRunner.ExtractMetadataAsync(work.DocfxConfigFile, filter, pages, counts);
                 ThrowOnErrors(counts, "Reading the API");
                 log.WriteLine(filter.Summary);
+                log.WriteLine(pages.Rewrite(work.ApiFolder));
             }
 
             Stage("Building the site", 0.8);
             OutputFolder.Prepare(manifest.OutputFolder);
             await DocfxRunner.BuildSiteAsync(work.DocfxConfigFile, counts);
             ThrowOnErrors(counts, "Building the site");
+            template.FinishSite();
 
             string summary = $"Built the site in {outputFolder} with {counts.Warnings} warning(s).";
             log.WriteLine(summary);
@@ -94,6 +100,22 @@ internal static class BuildCommand
             Report(BuildStatus.FAILED, "Failed", 1, $"Easy DocFX stopped on an unexpected error: {exception.Message} The log has the details; please report it with the log attached.", ExitCodes.FAILED);
             return ExitCodes.FAILED;
         }
+    }
+
+    /// <summary>The cross-reference list as DocFX takes it; the Unity entry becomes the cached map, if there is one.</summary>
+    private static async Task<List<string>> XrefMapsAsync(Manifest manifest, TextWriter log, LogCounts counts)
+    {
+        var maps = new List<string>();
+        foreach (CrossReference reference in manifest.CrossReferences)
+        {
+            string? map = reference.Kind == CrossReferenceKind.Unity ? await UnityXrefMap.GetAsync(manifest.UnityVersion, log, counts) : reference.Value;
+            if (!string.IsNullOrWhiteSpace(map))
+            {
+                maps.Add(map);
+            }
+        }
+
+        return maps;
     }
 
     private static void ThrowOnErrors(LogCounts counts, string stage)

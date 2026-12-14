@@ -56,11 +56,16 @@ namespace EasyDocFX
             + "is used as written, and an order.yml lists what comes first.")]
         private List<SiteSection> m_Sections = new List<SiteSection> { SiteSection.Api() };
 
+        [SerializeField]
+        private Presentation m_Presentation = new Presentation();
+
         public string OutputFolder => m_OutputFolder;
 
         public string SiteTitle => string.IsNullOrWhiteSpace(m_SiteTitle) ? PlayerSettings.productName : m_SiteTitle;
 
         public IReadOnlyList<AssemblyEntry> Assemblies => m_Assemblies;
+
+        public Presentation Presentation => m_Presentation;
 
         /// <summary>Everything the collect stage reads, in the form it takes.</summary>
         public CollectOptions ToCollectOptions()
@@ -77,6 +82,7 @@ namespace EasyDocFX
                 Rules = m_Rules,
                 HomePage = m_HomePage,
                 Sections = m_Sections,
+                Presentation = m_Presentation,
             };
         }
 

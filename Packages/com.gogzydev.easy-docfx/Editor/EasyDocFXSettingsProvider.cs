@@ -64,6 +64,8 @@ namespace EasyDocFX
             m_SettingsFields.Add(Section(Field("m_Rules")));
             m_SettingsFields.Add(new Label("Site Content").WithClass("easydocfx-settings__header"));
             m_SettingsFields.Add(Section(new ProjectPathField(serializedSettings.FindProperty("m_HomePage"), "Home Page", "md"), Field("m_Sections")));
+            m_SettingsFields.Add(new Label("Presentation").WithClass("easydocfx-settings__header"));
+            m_SettingsFields.Add(CreatePresentationFields(serializedSettings, settings));
             page.Add(m_SettingsFields);
 
             m_RunButton = new Button(OnRunClicked).WithClass("easydocfx-settings__run");
@@ -93,6 +95,45 @@ namespace EasyDocFX
             });
             Generator.Changed += Refresh;
             Refresh();
+        }
+
+        private static VisualElement CreatePresentationFields(SerializedObject serializedSettings, EasyDocFXSettings settings)
+        {
+            SerializedProperty Property(string name) => serializedSettings.FindProperty("m_Presentation." + name);
+            PropertyField Field(string name, string label = null) => new PropertyField(Property(name), label);
+
+            var repository = Section(Field("m_RepositoryUrl", "Repository URL"), Field("m_RepositoryBranch"));
+            repository.AddToClassList("easydocfx-settings__indented");
+            SerializedProperty sourceLinks = Property("m_SourceLinks");
+            void ShowRepository()
+            {
+                repository.style.display = sourceLinks.boolValue ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            var tooltipWarning = new HelpBox("[Tooltip] texts appear nowhere: Tooltip Handling is None and Hidden Attributes hide them "
+                + "from the code. Pick Summary Or Remarks, or remove Tooltip from Hidden Attributes.", HelpBoxMessageType.Warning);
+            void ShowTooltipWarning()
+            {
+                tooltipWarning.style.display = settings.Presentation.LosesTooltipTexts ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            var fields = new VisualElement();
+            fields.Add(Section(
+                new ProjectPathField(Property("m_LogoFile"), "Logo", "png,svg,jpg"),
+                new ProjectPathField(Property("m_FaviconFile"), "Favicon", "ico,png,svg"),
+                Field("m_FooterText")));
+            fields.Add(Section(Field("m_PageElements")));
+            fields.Add(Section(Field("m_SourceLinks"), repository));
+            fields.Add(Section(Field("m_InheritanceLists"), Field("m_InheritedMembers")));
+            fields.Add(Section(Field("m_CrossReferences", "Cross-References")));
+            fields.Add(Section(new ProjectPathField(Property("m_CustomFolder"), "Custom CSS/JS", null)));
+            fields.Add(Section(Field("m_HiddenAttributes"), Field("m_TooltipHandling"), tooltipWarning));
+
+            ShowRepository();
+            ShowTooltipWarning();
+            fields.TrackPropertyValue(sourceLinks, _ => ShowRepository());
+            fields.TrackSerializedObjectValue(serializedSettings, _ => ShowTooltipWarning());
+            return fields;
         }
 
         /// <summary>A group of related fields, spaced from the next group.</summary>

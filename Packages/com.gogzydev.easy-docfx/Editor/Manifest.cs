@@ -24,6 +24,31 @@ namespace EasyDocFX
         public List<ManifestRule> Rules = new List<ManifestRule>();
         public string HomePage;
         public List<ManifestSection> Sections = new List<ManifestSection>();
+
+        // Presentation; files and folders are absolute, empty when not set.
+        public string LogoFile;
+        public string FaviconFile;
+        public string FooterText;
+        public string ProjectVersion;
+        public string UnityVersion;
+        public List<string> PageElements = new List<string>();
+        public bool SourceLinks;
+        public string RepositoryUrl;
+        public string RepositoryBranch;
+        public string InheritanceLists;
+        public string InheritedMembers;
+        public List<ManifestCrossReference> CrossReferences = new List<ManifestCrossReference>();
+        public string CustomTemplateFolder;
+        public List<string> HiddenAttributes = new List<string>();
+        public string TooltipHandling;
+    }
+
+    /// <summary>A cross-reference map: a URL, an absolute file, or empty for Unity's.</summary>
+    [Serializable]
+    internal sealed class ManifestCrossReference
+    {
+        public string Kind;
+        public string Value;
     }
 
     /// <summary>A navbar section; the folder is absolute and empty for the API.</summary>

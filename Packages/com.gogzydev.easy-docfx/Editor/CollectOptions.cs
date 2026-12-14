@@ -18,5 +18,6 @@ namespace EasyDocFX
         public IReadOnlyList<ApiRule> Rules = ApiRule.CreateDefaults();
         public string HomePage = "";
         public IReadOnlyList<SiteSection> Sections = new List<SiteSection> { SiteSection.Api() };
+        public Presentation Presentation = new Presentation();
     }
 }

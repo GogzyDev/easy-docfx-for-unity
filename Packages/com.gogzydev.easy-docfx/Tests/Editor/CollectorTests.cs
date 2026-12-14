@@ -91,7 +91,10 @@ namespace EasyDocFX.Tests
                 // The default rules, with Unity's own attributes: serialized private fields in, other private ones out.
                 Assert.That(api, Does.Contain("uid: EasyDocFX.TestFixtures.FixtureComponent.m_SerializedPrivateValue"));
                 Assert.That(api, Does.Not.Contain("uid: EasyDocFX.TestFixtures.FixtureComponent.m_PrivateValue"));
-                Assert.That(Path.Combine(root, "site", "index.html"), Does.Exist);
+                // The default presentation, with Unity's real [Tooltip] and the Unity xref map (downloaded on first use).
+                Assert.That(api, Does.Contain("summary: <p>Shown in the Inspector.</p>"));
+                string page = File.ReadAllText(Path.Combine(root, "site", "api", k_FixtureAssembly + ".FixtureComponent.html"));
+                Assert.That(page, Does.Contain("https://docs.unity3d.com/").And.Contain("ScriptReference/MonoBehaviour.html"));
             }
             finally
             {

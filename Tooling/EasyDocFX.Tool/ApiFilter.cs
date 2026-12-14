@@ -20,6 +20,7 @@ internal sealed class ApiFilter
     private readonly string m_ProjectFolder;
     private readonly List<(ApiRule Rule, Func<ISymbol, bool> Matches)> m_Excludes = [];
     private readonly List<(ApiRule Rule, Func<ISymbol, bool> Matches)> m_Includes = [];
+    private readonly IReadOnlyList<string> m_HiddenAttributes;
 
     private int m_Documented;
     private int m_Excluded;
@@ -30,6 +31,7 @@ internal sealed class ApiFilter
         m_Scope = manifest.ApiScope;
         m_ExplicitInterfaceImplementations = manifest.ExplicitInterfaceImplementations;
         m_ProjectFolder = manifest.ProjectFolder;
+        m_HiddenAttributes = manifest.HiddenAttributes;
         foreach (ApiRule rule in manifest.Rules)
         {
             (rule.Action == RuleAction.Exclude ? m_Excludes : m_Includes).Add((rule, CreateMatcher(rule)));
@@ -38,6 +40,15 @@ internal sealed class ApiFilter
 
     /// <summary>One line for the log: how the rules changed the result.</summary>
     public string Summary => $"Documented {m_Documented} types and members of the project; {m_Included} brought in by include rules, {m_Excluded} removed by exclude rules.";
+
+    /// <summary>
+    /// Whether pages leave the attribute out of syntax blocks and attribute lists. Rules still see every attribute,
+    /// so hiding one never changes what gets documented.
+    /// </summary>
+    public bool IsHiddenAttribute(ISymbol attributeType)
+    {
+        return attributeType is INamedTypeSymbol type && m_HiddenAttributes.Any(name => IsOrDerivesFrom(type, name.Trim()));
+    }
 
     /// <returns>True to document, false to leave out, null to let DocFX decide (namespaces and compiler-made symbols).</returns>
     public bool? Decide(ISymbol symbol)

@@ -182,6 +182,92 @@ internal sealed class BuildCommandTests
         Assert.That(Path.Combine(site, "api", "Fixture.Api.html"), Does.Exist);
     }
 
+    /// <summary>
+    /// The presentation settings that change API pages or need the tool's own files: tooltips, hidden attributes,
+    /// inherited members, implementer lists, a cross-reference map, footer tokens, the logo and custom CSS/JS.
+    /// </summary>
+    [Test]
+    public void Build_AppliesPresentationSettings()
+    {
+        string source = Write("Code/Look.cs", """
+            namespace UnityEngine
+            {
+                public class PropertyAttribute : System.Attribute { }
+                public sealed class TooltipAttribute : PropertyAttribute { public TooltipAttribute(string tooltip) { } }
+            }
+
+            namespace Fixture
+            {
+                public interface IShape { }
+                public class Shape : IShape
+                {
+                    [UnityEngine.Tooltip("Speed in m/s.")] public float Speed;
+                    /// <summary>The size.</summary>
+                    [UnityEngine.Tooltip("Size in m.")] public float Size;
+                    public void Draw() { }
+                }
+                public class Circle : Shape
+                {
+                    /// <summary>Like <see cref="T:External.Thing"/>.</summary>
+                    public void Roll() { }
+                }
+            }
+            """);
+        Write("Brand/logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
+        Write("Look/main.css", ".custom-rule { color: red; }");
+        Write("Look/main.js", "export default { iconLinks: [] }");
+        Write("Look/fonts/font.txt", "font");
+        string xrefMap = Write("External/xrefmap.yml", """
+            ### YamlMime:XRefMap
+            references:
+            - uid: External.Thing
+              name: Thing
+              href: https://example.com/thing.html
+            """);
+        string runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var manifest = new Manifest
+        {
+            SchemaVersion = Manifest.SCHEMA_VERSION,
+            ProjectFolder = m_Root,
+            OutputFolder = Path.Combine(m_Root, "site"),
+            SiteTitle = "Fixture",
+            Assemblies = [new ManifestAssembly { Name = "Fixture", SourceFiles = [source], References = [Path.Combine(runtime, "System.Private.CoreLib.dll"), Path.Combine(runtime, "System.Runtime.dll")] }],
+            LogoFile = Path.Combine(m_Root, "Brand", "logo.svg"),
+            FooterText = "Built {date} for {version} on Unity {unityVersion}",
+            ProjectVersion = "1.2.3",
+            UnityVersion = "6000.6.7f1",
+            CrossReferences = [new CrossReference { Kind = CrossReferenceKind.File, Value = xrefMap }],
+            CustomTemplateFolder = Path.Combine(m_Root, "Look"),
+            HiddenAttributes = ["Tooltip"],
+        };
+
+        string work = Build(manifest);
+
+        string api = Path.Combine(work, "staging", "api");
+        string shape = File.ReadAllText(Path.Combine(api, "Fixture.Shape.yml"));
+        string circle = File.ReadAllText(Path.Combine(api, "Fixture.Circle.yml"));
+        string site = Path.Combine(m_Root, "site");
+        Assert.Multiple(() =>
+        {
+            Assert.That(shape, Does.Contain("summary: <p>Speed in m/s.</p>"), "tooltip as the summary");
+            Assert.That(shape, Does.Contain("Inspector tooltip:</strong> Size in m."), "tooltip in the remarks");
+            Assert.That(shape, Does.Not.Contain("[Tooltip(").And.Not.Contain("type: UnityEngine.TooltipAttribute"), "hidden attribute");
+            Assert.That(shape, Does.Not.Contain("derivedClasses"), "derived types are off by default");
+            Assert.That(InheritedMembers(circle), Is.EqualTo(new[] { "Fixture.Shape.Speed", "Fixture.Shape.Size", "Fixture.Shape.Draw" }), "inherited members from documented types only");
+            Assert.That(File.ReadAllText(Path.Combine(api, "Fixture.IShape.yml")), Does.Contain("derivedClasses"), "implementers");
+            Assert.That(File.ReadAllText(Path.Combine(site, "api", "Fixture.IShape.html")), Does.Contain("Implemented by"));
+            Assert.That(File.ReadAllText(Path.Combine(site, "api", "Fixture.Circle.html")), Does.Contain("https://example.com/thing.html"), "cross-reference");
+            string page = File.ReadAllText(Path.Combine(site, "api", "Fixture.Shape.html"));
+            Assert.That(page, Does.Contain("Built <span class=\"easydocfx-date\"></span> for 1.2.3 on Unity 6000.6.7f1"), "footer tokens");
+            Assert.That(page, Does.Contain("public/logo.svg"), "logo");
+            Assert.That(Path.Combine(site, "site-stamp.json"), Does.Exist, "footer date");
+            Assert.That(File.ReadAllText(Path.Combine(site, "public", "main.css")), Does.Contain(".custom-rule"));
+            Assert.That(File.ReadAllText(Path.Combine(site, "public", "main.js")), Does.Contain("import custom from './user-main.js'"));
+            Assert.That(Path.Combine(site, "public", "fonts", "font.txt"), Does.Exist, "custom files");
+            Assert.That(Directory.GetFiles(site, "*.map", SearchOption.AllDirectories), Is.Empty, "source maps");
+        });
+    }
+
     /// <summary>Runs the build on a manifest and returns the work folder, failing with the log if the build failed.</summary>
     private string Build(Manifest manifest)
     {
@@ -194,6 +280,17 @@ internal sealed class BuildCommandTests
 
         Assert.That(exitCode, Is.EqualTo(ExitCodes.SUCCESS), File.ReadAllText(Path.Combine(work, "build.log")));
         return work;
+    }
+
+    /// <summary>The first item's inherited members in an API page's YAML.</summary>
+    private static string[] InheritedMembers(string yaml)
+    {
+        return yaml.Split('\n')
+            .SkipWhile(line => line.Trim() != "inheritedMembers:")
+            .Skip(1)
+            .TakeWhile(line => line.StartsWith("  - ", StringComparison.Ordinal))
+            .Select(line => line[4..].Trim())
+            .ToArray();
     }
 
     /// <summary>The top-level entry names of a table of contents DocFX built.</summary>

@@ -46,6 +46,10 @@
     width: 80px;
 }
 
+.easydocfx-cross-reference__kind {
+    width: 80px;
+}
+
 .easydocfx-site-section__name {
     width: 150px;
 }

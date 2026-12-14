@@ -13,16 +13,21 @@ internal static class DocfxRunner
 {
     /// <summary>Reads the projects in the config's metadata section and writes the API YAML.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static Task ExtractMetadataAsync(string configFile, ApiFilter filter, LogCounts counts)
+    public static Task ExtractMetadataAsync(string configFile, ApiFilter filter, ApiPages pages, LogCounts counts)
     {
         var options = new DotnetApiOptions
         {
-            IncludeApi = symbol => filter.Decide(symbol) switch
+            IncludeApi = symbol =>
             {
-                true => SymbolIncludeState.Include,
-                false => SymbolIncludeState.Exclude,
-                null => SymbolIncludeState.Default,
+                pages.Observe(symbol);
+                return filter.Decide(symbol) switch
+                {
+                    true => SymbolIncludeState.Include,
+                    false => SymbolIncludeState.Exclude,
+                    null => SymbolIncludeState.Default,
+                };
             },
+            IncludeAttribute = attribute => filter.IsHiddenAttribute(attribute) ? SymbolIncludeState.Exclude : SymbolIncludeState.Default,
         };
         return WithCountsAsync(counts, () => DotnetApiCatalog.GenerateManagedReferenceYamlFiles(configFile, options));
     }
@@ -76,9 +81,16 @@ internal static class DocfxRunner
     }
 }
 
-/// <summary>Warnings and errors DocFX reported during a run.</summary>
+/// <summary>Warnings and errors of a run, DocFX's and the tool's own.</summary>
 internal sealed class LogCounts
 {
     public int Warnings;
     public int Errors;
+
+    /// <summary>Logs one of the tool's own warnings and counts it.</summary>
+    public void Warn(TextWriter log, string message)
+    {
+        log.WriteLine($"warning: {message}");
+        Interlocked.Increment(ref Warnings);
+    }
 }
