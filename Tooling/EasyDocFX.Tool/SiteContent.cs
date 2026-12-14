@@ -29,9 +29,9 @@ internal sealed class SiteContent
     private readonly Manifest m_Manifest;
     private readonly WorkFolder m_Work;
     private readonly TextWriter m_Log;
-    private readonly LogCounts m_Counts;
+    private readonly Diagnostics m_Counts;
 
-    public SiteContent(Manifest manifest, WorkFolder work, TextWriter log, LogCounts counts)
+    public SiteContent(Manifest manifest, WorkFolder work, TextWriter log, Diagnostics counts)
     {
         m_Manifest = manifest;
         m_Work = work;
@@ -157,7 +157,7 @@ internal sealed class SiteContent
             });
             if (!HasOwnHomePage)
             {
-                Warn($"The home page {m_Manifest.HomePage} isn't named {INDEX_FILE_NAME}, so the site opens on a generated page instead. Rename it to {INDEX_FILE_NAME} to use it.");
+                Warn($"The home page {m_Manifest.HomePage} isn't named {INDEX_FILE_NAME}, so the site opens on a generated page instead. Rename it to {INDEX_FILE_NAME} to use it.", m_Manifest.HomePage);
             }
         }
     }
@@ -288,7 +288,7 @@ internal sealed class SiteContent
                 ?? remaining.FirstOrDefault(name => name.Equals(pinned + ".md", StringComparison.OrdinalIgnoreCase));
             if (match == null)
             {
-                Warn($"{orderFile} lists '{pinned}', but there is no such page or folder next to it.");
+                Warn($"{orderFile} lists '{pinned}', but there is no such page or folder next to it.", orderFile);
                 continue;
             }
 
@@ -317,7 +317,7 @@ internal sealed class SiteContent
 
             if (!line.StartsWith('-'))
             {
-                Warn($"{path} should be a list with one \"- name\" per line; the line \"{line}\" was ignored.");
+                Warn($"{path} should be a list with one \"- name\" per line; the line \"{line}\" was ignored.", path);
                 continue;
             }
 
@@ -360,7 +360,7 @@ internal sealed class SiteContent
         return unique;
     }
 
-    private void Warn(string message) => m_Counts.Warn(m_Log, message);
+    private void Warn(string message, string file = "") => m_Counts.Warn(m_Log, message, file);
 
     private static void AppendPage(StringBuilder toc, string indent, string href)
     {

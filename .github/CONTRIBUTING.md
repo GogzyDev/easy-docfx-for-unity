@@ -26,7 +26,8 @@ release, CI copies it onto the `upm` branch.
 
 ```
 Packages/com.gogzydev.easy-docfx/   the package
-  Editor/                           EasyDocFX.Editor assembly (all package C#)
+  Editor/                           EasyDocFX.Editor assembly (the package's editor code)
+  Runtime/                          EasyDocFX assembly: [DocsHelpURL] only, the one runtime type
   Tests/Editor/                     EasyDocFX.Editor.Tests (EditMode tests)
   Documentation~/                   user documentation, shipped with the package
   Samples/                          becomes Samples~ in releases; keep the name Samples here
@@ -92,6 +93,9 @@ Where tests go:
   other constants, `PascalCase` for public fields (including the JSON data classes, whose field names are
   the JSON keys). Braces on their own line, always used.
 - `var` only when the type is written on the same line.
+- Code that runs when scripts load or unload uses Unity's code lifecycle attributes (`[OnCodeLoaded]`,
+  `[OnCodeUnloading]`, …) on `partial` types, never `[InitializeOnLoad]` or `AssemblyReloadEvents`: those go away
+  with CoreCLR. An `[OnCodeUnloading]` method removes every editor callback its type added.
 - Package code uses block-scoped namespaces (Unity's C# has no file-scoped ones); the tool uses file-scoped.
 - Types are `internal` and classes `sealed` unless they're meant to be used or extended from outside.
 - Editor UI uses UI Toolkit. Styling goes in `Editor/Styles/*.uss`, loaded with `PackageStyles`; code only names

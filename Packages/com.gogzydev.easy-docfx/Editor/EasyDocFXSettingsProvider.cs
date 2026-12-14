@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -15,7 +16,13 @@ namespace EasyDocFX
     {
         public const string PATH = "Project/Easy DocFX";
 
+        private EasyDocFXSettings m_Settings;
+        private SerializedObject m_SerializedSettings;
         private VisualElement m_SettingsFields;
+        private VisualElement m_ProfileFields;
+        private DropdownField m_ProfileChoice;
+        private VisualElement m_ViewingNote;
+        private HelpBox m_ViewingText;
         private Button m_RunButton;
         private Button m_OpenSiteButton;
         private Button m_OpenLogButton;
@@ -34,9 +41,8 @@ namespace EasyDocFX
 
         public override void OnActivate(string searchContext, VisualElement rootElement)
         {
-            EasyDocFXSettings settings = EasyDocFXSettings.instance;
-            var serializedSettings = new SerializedObject(settings);
-            PropertyField Field(string name, string label = null) => new PropertyField(serializedSettings.FindProperty(name), label);
+            m_Settings = EasyDocFXSettings.instance;
+            m_SerializedSettings = new SerializedObject(m_Settings);
 
             // The settings scroll (the window doesn't scroll a page on its own, and would squeeze long lists); the
             // buttons and the status stay in view below them.
@@ -49,28 +55,43 @@ namespace EasyDocFX
             rootElement.Add(footer);
             page.Add(new Label("Easy DocFX").WithClass("easydocfx-page__title"));
 
-            SerializedProperty assemblies = serializedSettings.FindProperty("m_Assemblies");
-            var addAssembly = new Button { text = "Add Compiled Assembly…", tooltip = "Pick from the assemblies Unity compiles in this project." }
-                .WithClass("easydocfx-settings__add-assembly");
-            addAssembly.clicked += () => AssemblyPicker.Show(addAssembly.worldBound, assemblies);
-
             m_SettingsFields = new VisualElement();
-            m_SettingsFields.Add(Field("m_OutputFolder"));
-            m_SettingsFields.Add(Field("m_SiteTitle"));
-            m_SettingsFields.Add(new Label("What to Document").WithClass("easydocfx-settings__header"));
-            m_SettingsFields.Add(Section(new PropertyField(assemblies), addAssembly));
-            m_SettingsFields.Add(Section(Field("m_ApiScope", "API Scope"), Field("m_ExplicitInterfaceImplementations")));
-            m_SettingsFields.Add(Section(Field("m_AddDefines"), Field("m_RemoveDefines")));
-            m_SettingsFields.Add(Section(Field("m_Rules")));
-            m_SettingsFields.Add(new Label("Site Content").WithClass("easydocfx-settings__header"));
-            m_SettingsFields.Add(Section(new ProjectPathField(serializedSettings.FindProperty("m_HomePage"), "Home Page", "md"), Field("m_Sections")));
-            m_SettingsFields.Add(new Label("Presentation").WithClass("easydocfx-settings__header"));
-            m_SettingsFields.Add(CreatePresentationFields(serializedSettings, settings));
+            m_ProfileChoice = new DropdownField("Profile")
+            {
+                tooltip = "The profile shown below, for you only: picking one doesn't change the active profile, which Generate, the "
+                    + "Tools > Documentation menu and CI build. Each profile is a complete site configuration.",
+            }.WithClass("easydocfx-grow");
+            m_ProfileChoice.RegisterValueChangedCallback(change =>
+            {
+                int index = m_ProfileChoice.index;
+                if (index >= 0 && index < m_Settings.Profiles.Count && m_Settings.Profiles[index] != m_Settings.ViewedProfile)
+                {
+                    m_Settings.ViewedProfile = m_Settings.Profiles[index];
+                    ShowViewedProfile();
+                }
+            });
+            var profileMenu = new Button(ShowProfileMenu) { text = "Profiles…", tooltip = "Make the shown profile active, or add, duplicate or delete profiles." };
+            var profileBar = new VisualElement().WithClass("easydocfx-row");
+            profileBar.Add(m_ProfileChoice);
+            profileBar.Add(profileMenu);
+
+            m_ViewingNote = new VisualElement().WithClass("easydocfx-row").WithClass("easydocfx-settings__viewing");
+            m_ViewingText = new HelpBox("", HelpBoxMessageType.Info).WithClass("easydocfx-grow");
+            m_ViewingNote.Add(m_ViewingText);
+            m_ViewingNote.Add(new Button(() =>
+            {
+                m_Settings.SetActiveProfile(m_Settings.ViewedProfile);
+                RefreshProfileChoice();
+                Refresh();
+            }) { text = "Set Active", tooltip = "Make this profile the one Generate builds, for the whole team." });
+            m_SettingsFields.Add(Section(profileBar, m_ViewingNote));
+            m_ProfileFields = new VisualElement();
+            m_SettingsFields.Add(m_ProfileFields);
             page.Add(m_SettingsFields);
 
             m_RunButton = new Button(OnRunClicked).WithClass("easydocfx-settings__run");
             m_OpenSiteButton = new Button(OpenSite) { text = "Open site" };
-            m_OpenLogButton = new Button(() => EditorUtility.OpenWithDefaultApp(WorkFolder.LogFile)) { text = "Open log" };
+            m_OpenLogButton = new Button(LogWindow.Open) { text = "Log", tooltip = "The last run's warnings and errors, each linked to its file." };
             var doctor = new Button(DoctorWindow.Open)
             {
                 text = "Doctor",
@@ -87,19 +108,121 @@ namespace EasyDocFX
             m_Status = new HelpBox().WithClass("easydocfx-settings__status");
             footer.Add(m_Status);
 
-            page.Bind(serializedSettings);
-            page.TrackSerializedObjectValue(serializedSettings, _ =>
+            page.TrackSerializedObjectValue(m_SerializedSettings, _ =>
             {
-                settings.SaveSettings();
+                m_Settings.SaveSettings();
+                RefreshProfileChoice();
                 Refresh();
             });
+            ShowViewedProfile();
             Generator.Changed += Refresh;
             Refresh();
         }
 
-        private static VisualElement CreatePresentationFields(SerializedObject serializedSettings, EasyDocFXSettings settings)
+        /// <summary>Rebuilds the fields for the viewed profile; only that one is shown and edited.</summary>
+        private void ShowViewedProfile()
         {
-            SerializedProperty Property(string name) => serializedSettings.FindProperty("m_Presentation." + name);
+            m_SerializedSettings.Update();
+            m_ProfileFields.Unbind();
+            m_ProfileFields.Clear();
+            Profile viewed = m_Settings.ViewedProfile;
+            string path = $"m_Profiles.Array.data[{m_Settings.Profiles.ToList().IndexOf(viewed)}].";
+            SerializedProperty Property(string name) => m_SerializedSettings.FindProperty(path + name);
+            PropertyField Field(string name, string label = null) => new PropertyField(Property(name), label);
+
+            SerializedProperty assemblies = Property("m_Assemblies");
+            var addAssembly = new Button { text = "Add Compiled Assembly…", tooltip = "Pick from the assemblies Unity compiles in this project." }
+                .WithClass("easydocfx-settings__add-assembly");
+            addAssembly.clicked += () => AssemblyPicker.Show(addAssembly.worldBound, assemblies);
+
+            // A renamed profile stays active, or shown, under its new name.
+            SerializedProperty name = Property("m_Name");
+            string previousName = name.stringValue;
+            var nameField = new PropertyField(name, "Profile Name");
+            nameField.TrackPropertyValue(name, changed =>
+            {
+                m_Settings.OnProfileRenamed(previousName, changed.stringValue);
+                previousName = changed.stringValue;
+            });
+
+            m_ProfileFields.Add(Section(nameField, Field("m_OutputFolder"), Field("m_SiteTitle"), Field("m_SiteUrl", "Site URL")));
+            m_ProfileFields.Add(new Label("What to Document").WithClass("easydocfx-settings__header"));
+            m_ProfileFields.Add(Section(new PropertyField(assemblies), addAssembly));
+            m_ProfileFields.Add(Section(Field("m_ApiScope", "API Scope"), Field("m_ExplicitInterfaceImplementations")));
+            m_ProfileFields.Add(Section(Field("m_AddDefines"), Field("m_RemoveDefines")));
+            m_ProfileFields.Add(Section(Field("m_Rules")));
+            m_ProfileFields.Add(new Label("Site Content").WithClass("easydocfx-settings__header"));
+            m_ProfileFields.Add(Section(new ProjectPathField(Property("m_HomePage"), "Home Page", "md"), Field("m_Sections")));
+            m_ProfileFields.Add(new Label("Presentation").WithClass("easydocfx-settings__header"));
+            m_ProfileFields.Add(CreatePresentationFields(path + "m_Presentation.", viewed.Presentation));
+            m_ProfileFields.Bind(m_SerializedSettings);
+            RefreshProfileChoice();
+        }
+
+        /// <summary>The profile list, with the active profile marked, and the note shown while another one is viewed.</summary>
+        private void RefreshProfileChoice()
+        {
+            Profile active = m_Settings.ActiveProfile;
+            Profile viewed = m_Settings.ViewedProfile;
+            m_ProfileChoice.choices = m_Settings.Profiles.Select(profile => profile == active ? $"{profile.Name} (active)" : profile.Name).ToList();
+            m_ProfileChoice.index = m_Settings.Profiles.ToList().IndexOf(viewed);
+            m_ViewingNote.style.display = viewed == active ? DisplayStyle.None : DisplayStyle.Flex;
+            m_ViewingText.text = $"Viewing \"{viewed.Name}\". Generate, Open site and the Tools > Documentation menu use the active profile, \"{active.Name}\".";
+        }
+
+        private void ShowProfileMenu()
+        {
+            Profile viewed = m_Settings.ViewedProfile;
+            var menu = new GenericMenu();
+            if (viewed != m_Settings.ActiveProfile)
+            {
+                menu.AddItem(new GUIContent($"Set \"{viewed.Name}\" Active"), false, () =>
+                {
+                    m_Settings.SetActiveProfile(viewed);
+                    RefreshProfileChoice();
+                    Refresh();
+                });
+            }
+            else
+            {
+                menu.AddDisabledItem(new GUIContent($"\"{viewed.Name}\" Is Active"));
+            }
+
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("New Profile"), false, () => AddProfile(null, "New Profile"));
+            menu.AddItem(new GUIContent($"Duplicate \"{viewed.Name}\""), false, () => AddProfile(viewed, viewed.Name + " Copy"));
+            if (m_Settings.Profiles.Count > 1)
+            {
+                menu.AddItem(new GUIContent($"Delete \"{viewed.Name}\""), false, () => DeleteProfile(viewed));
+            }
+            else
+            {
+                menu.AddDisabledItem(new GUIContent("Delete Profile (the last one stays)"));
+            }
+
+            menu.ShowAsContext();
+        }
+
+        private void AddProfile(Profile template, string name)
+        {
+            m_Settings.AddProfile(template, name);
+            ShowViewedProfile();
+        }
+
+        private void DeleteProfile(Profile profile)
+        {
+            string active = profile == m_Settings.ActiveProfile ? " It is the active profile; the first remaining profile becomes active." : "";
+            if (EditorUtility.DisplayDialog("Delete Profile", $"Delete the profile \"{profile.Name}\" and all its settings?{active}", "Delete", "Cancel"))
+            {
+                m_Settings.RemoveProfile(profile);
+                ShowViewedProfile();
+                Refresh();
+            }
+        }
+
+        private VisualElement CreatePresentationFields(string path, Presentation presentation)
+        {
+            SerializedProperty Property(string name) => m_SerializedSettings.FindProperty(path + name);
             PropertyField Field(string name, string label = null) => new PropertyField(Property(name), label);
 
             var repository = Section(Field("m_RepositoryUrl", "Repository URL"), Field("m_RepositoryBranch"));
@@ -114,7 +237,7 @@ namespace EasyDocFX
                 + "from the code. Pick Summary Or Remarks, or remove Tooltip from Hidden Attributes.", HelpBoxMessageType.Warning);
             void ShowTooltipWarning()
             {
-                tooltipWarning.style.display = settings.Presentation.LosesTooltipTexts ? DisplayStyle.Flex : DisplayStyle.None;
+                tooltipWarning.style.display = presentation.LosesTooltipTexts ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             var fields = new VisualElement();
@@ -132,7 +255,7 @@ namespace EasyDocFX
             ShowRepository();
             ShowTooltipWarning();
             fields.TrackPropertyValue(sourceLinks, _ => ShowRepository());
-            fields.TrackSerializedObjectValue(serializedSettings, _ => ShowTooltipWarning());
+            fields.TrackSerializedObjectValue(m_SerializedSettings, _ => ShowTooltipWarning());
             return fields;
         }
 
@@ -153,7 +276,7 @@ namespace EasyDocFX
             Generator.Changed -= Refresh;
         }
 
-        private static string SitePage => Path.Combine(Path.GetFullPath(EasyDocFXSettings.instance.OutputFolder), "index.html");
+        private static string SitePage => Path.Combine(Path.GetFullPath(EasyDocFXSettings.instance.ActiveProfile.OutputFolder), "index.html");
 
         private static void OnRunClicked()
         {
@@ -169,7 +292,7 @@ namespace EasyDocFX
 
         private static void OpenSite()
         {
-            Application.OpenURL(new Uri(SitePage).AbsoluteUri);
+            Application.OpenURL(PreviewServer.PageUrl(EasyDocFXSettings.instance.ActiveProfile.OutputFolder));
         }
 
         /// <summary>Brings buttons and the status line up to date with the run and the files on disk.</summary>
@@ -179,7 +302,7 @@ namespace EasyDocFX
             m_SettingsFields.SetEnabled(!running);
             m_RunButton.text = running ? "Cancel" : "Generate";
             m_OpenSiteButton.SetEnabled(File.Exists(SitePage));
-            m_OpenLogButton.SetEnabled(File.Exists(WorkFolder.LogFile));
+            m_OpenLogButton.SetEnabled(File.Exists(WorkFolder.LogFile) || File.Exists(WorkFolder.DiagnosticsFile));
 
             BuildStatus status = BuildStatus.Read();
             bool known = status != null && (status.State == BuildStatus.RUNNING || status.IsFinished);

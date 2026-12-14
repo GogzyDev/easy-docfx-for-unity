@@ -18,10 +18,16 @@ internal static class BuildCommand
         Console.SetOut(log);
         Console.SetError(log);
 
-        var counts = new LogCounts();
+        var counts = new Diagnostics();
         string outputFolder = "";
         void Report(string state, string stage, double progress, string message = "", int exitCode = 0)
         {
+            if (state != BuildStatus.RUNNING)
+            {
+                // Before the final status, so the editor finds it complete once the run is over.
+                counts.Write(work.DiagnosticsFile);
+            }
+
             new BuildStatus
             {
                 RunId = runId,
@@ -103,7 +109,7 @@ internal static class BuildCommand
     }
 
     /// <summary>The cross-reference list as DocFX takes it; the Unity entry becomes the cached map, if there is one.</summary>
-    private static async Task<List<string>> XrefMapsAsync(Manifest manifest, TextWriter log, LogCounts counts)
+    private static async Task<List<string>> XrefMapsAsync(Manifest manifest, TextWriter log, Diagnostics counts)
     {
         var maps = new List<string>();
         foreach (CrossReference reference in manifest.CrossReferences)
@@ -118,7 +124,7 @@ internal static class BuildCommand
         return maps;
     }
 
-    private static void ThrowOnErrors(LogCounts counts, string stage)
+    private static void ThrowOnErrors(Diagnostics counts, string stage)
     {
         if (counts.Errors > 0)
         {

@@ -9,9 +9,10 @@ from inside the Unity editor. You don't need an IDE.
 - The [.NET SDK](https://dotnet.microsoft.com/download) 10 or newer. Easy DocFX looks for `dotnet` on `PATH` and in
   the folders the .NET installers use; if yours is elsewhere, set its path in **Preferences > Easy DocFX**.
 - Internet access for the first Generate on each machine: it downloads DocFX (about 290 MB) through NuGet, so your
-  NuGet feeds and proxy settings apply. DocFX is shared by all your projects and kept in `EasyDocFX/docfx/` in your
-  local application data folder (`~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows,
-  `~/Library/Application Support` on macOS).
+  NuGet feeds and proxy settings apply, and the Unity cross-reference map (about 30 MB, see Presentation). Easy DocFX
+  asks before the first download. Downloads are shared by all your projects and kept in `EasyDocFX/` in your local
+  application data folder (`~/.local/share` on Linux, `%LOCALAPPDATA%` on Windows, `~/Library/Application Support`
+  on macOS). Nothing about you or your project is sent anywhere.
 
 ## Check your setup
 
@@ -19,24 +20,69 @@ The **Doctor** window (**Tools > Documentation > Doctor**, or the **Doctor** but
 checks everything Generate needs: the .NET SDK, Easy DocFX's build tool, DocFX, the assemblies to document and the output
 folder. Each problem says how to fix it, with a button where one helps. Press **Run checks** after a fix.
 
+The Doctor can also install DocFX ahead of the first Generate, and shows the downloads folder with its size;
+**Remove** deletes it, and the next Generate downloads what it needs again.
+
 ## Generate the documentation
 
 1. Open **Edit > Project Settings > Easy DocFX** (or **Tools > Documentation > Settings**).
 2. Press **Generate**, or use **Tools > Documentation > Generate**.
 
 Generation runs in the background, with its progress in the status bar. You can keep working while it runs,
-and script changes don't interrupt it. When it ends, the console shows the result. **Open site** opens the
-website in your browser, and **Open log** shows DocFX's full output.
+and script changes don't interrupt it. When it ends, the console shows the result. **Tools > Documentation > Generate
+and Open** opens the site once it's built.
 
 To stop a run, use **Cancel** on the settings page, **Tools > Documentation > Cancel Generation**, or the
 cancel button in the Background Tasks window.
 
+**Log** (on the settings page, or **Tools > Documentation > Log**) lists the last run's warnings and errors, such as
+broken links, unknown cross-references or invalid XML comments. Double-click one to open its file at the line in your
+code editor. **Full log** shows everything DocFX printed.
+
+## Browse the documentation
+
+**Open site** on the settings page, or **Tools > Documentation > Open**, opens the site in your browser.
+
+DocFX's pages load their table of contents and search index from the site, which browsers don't allow for pages
+opened from disk. So Easy DocFX serves the site with a small web server: it starts when you open the site, listens
+on this computer only (`localhost`), serves only the output folder, and stops after 30 minutes without requests or
+when the editor quits. Turn it off in **Preferences > Easy DocFX** (sites then open from disk).
+
+To jump to a type's page:
+
+- **Open Documentation** in the Project window's context menu of a script, or in the **⋮** menu of a component or
+  ScriptableObject in the Inspector.
+- `[DocsHelpURL]` on a class makes the help icon (**?**) of its Inspector header open its page:
+
+  ```csharp
+  using EasyDocFX;
+
+  [DocsHelpURL]
+  public class Player : MonoBehaviour { }
+  ```
+
+  It needs no arguments: the page is found from the script file, which for MonoBehaviours and ScriptableObjects holds
+  the class of the same name. `[DocsHelpURL("MyGame.Player")]` opens another page, by its uid. The attribute is in the
+  `EasyDocFX` assembly; scripts in an assembly definition need a reference to it. In player builds it does nothing.
+
+Both open the local preview, or the published site when the active profile has a **Site URL**.
+
 ## Settings
+
+The settings belong to a **profile**: a complete site configuration, such as "Public API" for users and "Internal"
+for the team. One profile is **active**: Generate, Open site, the **Tools > Documentation** menu and CI build it. It is
+saved with the settings, so your whole team uses the same one.
+
+**Profile** picks the profile the page shows and edits, for you only; it doesn't change the active profile, which the
+list marks "(active)". While you look at another profile, **Set Active** (or **Profiles… > Set Active**) makes it the
+active one. **Profiles…** also adds a new profile, duplicates the shown one or deletes it.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| Profile Name | `Default` | The profile's name in the list. |
 | Output Folder | `_site` | Where the website is written, relative to the project folder. It is emptied before every build, so Easy DocFX only uses a new or empty folder, or one it made before. |
 | Site Title | Product name | Shown in the navbar and the browser tab. |
+| Site URL | None | Where the site is published, e.g. `https://me.github.io/my-game/`. Open Documentation and `[DocsHelpURL]` open pages there instead of the local preview. |
 
 ### What to document
 
@@ -82,7 +128,7 @@ The default rules, which you can switch off or delete:
 | Exclude, Source Path, `*.g.cs`, Both | Generator output without an attribute. |
 | Exclude, Attribute, `System.ComponentModel.EditorBrowsable(Never)`, Both | APIs hidden from code completion. |
 
-`build.log` (**Open log**) says how many of your types and members were documented, and how many the rules added or
+The full log (**Log > Full log**) says how many of your types and members were documented, and how many the rules added or
 removed.
 
 ### Site content
@@ -138,3 +184,35 @@ The footer date is read from `site-stamp.json` when a page opens, so regeneratin
 
 The settings are saved in `ProjectSettings/EasyDocFXSettings.asset`; commit it so your team builds the
 same site. Intermediate files stay in `Library/EasyDocFX/`.
+
+## Scripting
+
+`EasyDocFXEvents` lets editor code act around generation, for example to copy the site somewhere or post a
+notification:
+
+| Event | Raised |
+| --- | --- |
+| `GenerationStarting` | Before the settings are read, with the profile's name. |
+| `ManifestWritten` | With the path of the manifest (JSON) the build reads, before the build starts. A handler may change it. |
+| `GenerationFinished` | When a build ends, with its `GenerationResult`: state (succeeded, failed, cancelled), message, warning and error counts, the site folder and the log file. |
+
+A build continues across script reloads, so subscribe from an `[OnCodeLoaded]` method (Unity's code lifecycle
+attributes need the class to be `partial`):
+
+```csharp
+using EasyDocFX;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+static partial class DocsNotifications
+{
+    [OnCodeLoaded]
+    static void Subscribe()
+    {
+        EasyDocFXEvents.GenerationFinished += result => Debug.Log($"Docs {result.State}: {result.SiteFolder}");
+    }
+}
+```
+
+An exception in a handler is logged and doesn't stop the build.
+

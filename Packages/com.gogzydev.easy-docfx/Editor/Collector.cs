@@ -18,15 +18,10 @@ namespace EasyDocFX
     {
         private const string k_ScriptAssembliesFolder = "Library/ScriptAssemblies/";
 
-        /// <summary>Builds the manifest from the settings and what Unity compiles.</summary>
+        /// <summary>Builds the manifest from a profile's settings and what Unity compiles.</summary>
         /// <param name="warnings">Receives entries and rules that were skipped, worded for the user.</param>
         /// <exception cref="InvalidOperationException">No entry names an assembly Unity compiles.</exception>
-        public static Manifest Collect(EasyDocFXSettings settings, List<string> warnings)
-        {
-            return Collect(settings.ToCollectOptions(), warnings);
-        }
-
-        internal static Manifest Collect(CollectOptions options, List<string> warnings)
+        public static Manifest Collect(CollectOptions options, List<string> warnings)
         {
             List<ManifestSection> sections = CollectSections(options.Sections, warnings);
             bool hasApi = sections.Any(section => section.Kind == nameof(SectionKind.Api));

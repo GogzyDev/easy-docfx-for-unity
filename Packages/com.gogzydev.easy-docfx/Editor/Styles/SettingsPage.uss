@@ -23,6 +23,12 @@
     margin-bottom: 10px;
 }
 
+/* Shown while the page shows a profile other than the active one. */
+.easydocfx-settings__viewing {
+    align-items: center;
+    margin-top: 4px;
+}
+
 /* Fields that only matter when the one above them is on. */
 .easydocfx-settings__indented {
     margin-left: 15px;

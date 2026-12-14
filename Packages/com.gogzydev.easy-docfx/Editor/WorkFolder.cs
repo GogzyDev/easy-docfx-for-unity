@@ -16,6 +16,9 @@ namespace EasyDocFX
 
         public static string LogFile => Path.Combine(Root, "build.log");
 
+        /// <summary>The last run's warnings and errors (EasyDocFX.Tool.Diagnostics), for the log window.</summary>
+        public static string DiagnosticsFile => Path.Combine(Root, "diagnostics.json");
+
         /// <summary>Copies of the project's compiled assemblies, so a recompile during a run can't pull them away.</summary>
         public static string ReferencesFolder => Path.Combine(Root, "references");
     }

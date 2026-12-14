@@ -12,69 +12,73 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ef7b8a1338ea646ef8496a50c5af1cfc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: EasyDocFX.Editor::EasyDocFX.EasyDocFXSettings
-  m_OutputFolder: _site
-  m_SiteTitle: 
-  m_Assemblies:
-  - m_Source: 0
-    m_Name: 
-    m_Definition: {fileID: 5897886265953266890, guid: 8096c1547129f5ac58250d7a3bf20d1e, type: 3}
-  m_ApiScope: 0
-  m_ExplicitInterfaceImplementations: 1
-  m_AddDefines: []
-  m_RemoveDefines: []
-  m_Rules:
-  - m_Enabled: 1
-    m_Action: 0
-    m_MatchBy: 0
-    m_Value: UnityEngine.SerializeField
-    m_AppliesTo: 2
-  - m_Enabled: 1
-    m_Action: 0
-    m_MatchBy: 0
-    m_Value: UnityEngine.SerializeReference
-    m_AppliesTo: 2
-  - m_Enabled: 1
-    m_Action: 1
-    m_MatchBy: 0
-    m_Value: System.CodeDom.Compiler.GeneratedCode
-    m_AppliesTo: 0
-  - m_Enabled: 1
-    m_Action: 1
-    m_MatchBy: 0
-    m_Value: System.Runtime.CompilerServices.CompilerGenerated
-    m_AppliesTo: 0
-  - m_Enabled: 1
-    m_Action: 1
-    m_MatchBy: 3
-    m_Value: '*.g.cs'
-    m_AppliesTo: 0
-  - m_Enabled: 1
-    m_Action: 1
-    m_MatchBy: 0
-    m_Value: System.ComponentModel.EditorBrowsable(Never)
-    m_AppliesTo: 0
-  m_HomePage: Assets/TestFixtures/Docs/index.md
-  m_Sections:
-  - m_Kind: 1
-    m_Name: Manual
-    m_Folder: Assets/TestFixtures/Docs/Manual
-  - m_Kind: 0
-    m_Name: API
-    m_Folder: 
-  m_Presentation:
-    m_LogoFile: Assets/TestFixtures/Branding/logo.svg
-    m_FaviconFile: Assets/TestFixtures/Branding/logo.svg
-    m_FooterText: Generated on {date}
-    m_PageElements: -1
-    m_SourceLinks: 1
-    m_RepositoryUrl: 
-    m_RepositoryBranch: 
-    m_InheritanceLists: 1
-    m_InheritedMembers: 1
-    m_CrossReferences:
+  m_Profiles:
+  - m_Name: Default
+    m_OutputFolder: _site
+    m_SiteUrl: 
+    m_SiteTitle: 
+    m_Assemblies:
+    - m_Source: 0
+      m_Name: 
+      m_Definition: {fileID: 5897886265953266890, guid: 8096c1547129f5ac58250d7a3bf20d1e, type: 3}
+    m_ApiScope: 0
+    m_ExplicitInterfaceImplementations: 1
+    m_AddDefines: []
+    m_RemoveDefines: []
+    m_Rules:
+    - m_Enabled: 1
+      m_Action: 0
+      m_MatchBy: 0
+      m_Value: UnityEngine.SerializeField
+      m_AppliesTo: 2
+    - m_Enabled: 1
+      m_Action: 0
+      m_MatchBy: 0
+      m_Value: UnityEngine.SerializeReference
+      m_AppliesTo: 2
+    - m_Enabled: 1
+      m_Action: 1
+      m_MatchBy: 0
+      m_Value: System.CodeDom.Compiler.GeneratedCode
+      m_AppliesTo: 0
+    - m_Enabled: 1
+      m_Action: 1
+      m_MatchBy: 0
+      m_Value: System.Runtime.CompilerServices.CompilerGenerated
+      m_AppliesTo: 0
+    - m_Enabled: 1
+      m_Action: 1
+      m_MatchBy: 3
+      m_Value: '*.g.cs'
+      m_AppliesTo: 0
+    - m_Enabled: 1
+      m_Action: 1
+      m_MatchBy: 0
+      m_Value: System.ComponentModel.EditorBrowsable(Never)
+      m_AppliesTo: 0
+    m_HomePage: Assets/TestFixtures/Docs/index.md
+    m_Sections:
+    - m_Kind: 1
+      m_Name: Manual
+      m_Folder: Assets/TestFixtures/Docs/Manual
     - m_Kind: 0
-      m_Value: 
-    m_CustomFolder: 
-    m_HiddenAttributes:
-    - Tooltip
-    m_TooltipHandling: 1
+      m_Name: API
+      m_Folder: 
+    m_Presentation:
+      m_LogoFile: Assets/TestFixtures/Branding/logo.svg
+      m_FaviconFile: Assets/TestFixtures/Branding/logo.svg
+      m_FooterText: Generated on {date}
+      m_PageElements: -1
+      m_SourceLinks: 1
+      m_RepositoryUrl: 
+      m_RepositoryBranch: 
+      m_InheritanceLists: 1
+      m_InheritedMembers: 1
+      m_CrossReferences:
+      - m_Kind: 0
+        m_Value: 
+      m_CustomFolder: 
+      m_HiddenAttributes:
+      - Tooltip
+      m_TooltipHandling: 1
+  m_ActiveProfile: Default

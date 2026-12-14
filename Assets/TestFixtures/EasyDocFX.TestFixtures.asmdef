@@ -1,7 +1,9 @@
 {
     "name": "EasyDocFX.TestFixtures",
     "rootNamespace": "EasyDocFX.TestFixtures",
-    "references": [],
+    "references": [
+        "EasyDocFX"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

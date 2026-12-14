@@ -1,7 +1,9 @@
 {
     "name": "EasyDocFX.Editor",
     "rootNamespace": "EasyDocFX",
-    "references": [],
+    "references": [
+        "EasyDocFX"
+    ],
     "includePlatforms": [
         "Editor"
     ],

@@ -6,7 +6,7 @@ namespace EasyDocFX
 {
     /// <summary>
     /// The run's state from status.json, written by the tool (EasyDocFX.Tool.BuildStatus). It is the only
-    /// way results reach the editor, so they survive a domain reload. The editor writes it itself only when
+    /// way results reach the editor, so they survive a code reload. The editor writes it itself only when
     /// it cancels a run or the tool dies without a word.
     /// </summary>
     [Serializable]

@@ -11,9 +11,19 @@ internal static class UnityXrefMap
     private const string k_UrlFormat = "https://normanderwan.github.io/UnityXrefMaps/{0}/xrefmap.yml";
     private static readonly TimeSpan k_MaxAge = TimeSpan.FromDays(30);
     private static readonly TimeSpan k_Timeout = TimeSpan.FromMinutes(3);
+    private const string k_FileName = "xrefmap.yml";
+    private static readonly string s_CacheFolder = Path.Combine(DocfxHost.UserDataFolder, "xrefmaps", "unity");
+
+    /// <summary>The Unity versions (major.minor) whose map is cached, fresh or not.</summary>
+    public static IReadOnlyList<string> CachedVersions()
+    {
+        return Directory.Exists(s_CacheFolder)
+            ? Directory.GetDirectories(s_CacheFolder).Where(folder => File.Exists(Path.Combine(folder, k_FileName))).Select(Path.GetFileName).OfType<string>().Order().ToList()
+            : [];
+    }
 
     /// <summary>Returns the cached map for the editor version (e.g. 6000.6.7f1), or null when none could be had.</summary>
-    public static async Task<string?> GetAsync(string unityVersion, TextWriter log, LogCounts counts)
+    public static async Task<string?> GetAsync(string unityVersion, TextWriter log, Diagnostics counts)
     {
         string[] parts = unityVersion.Split('.');
         if (parts.Length < 2)
@@ -23,7 +33,7 @@ internal static class UnityXrefMap
         }
 
         string version = $"{parts[0]}.{parts[1]}";
-        string file = Path.Combine(DocfxHost.UserDataFolder, "xrefmaps", "unity", version, "xrefmap.yml");
+        string file = Path.Combine(s_CacheFolder, version, k_FileName);
         if (File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < k_MaxAge)
         {
             return file;

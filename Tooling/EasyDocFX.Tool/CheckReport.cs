@@ -19,12 +19,20 @@ internal sealed record CheckReport
 
     public required bool DocfxInstalled { get; init; }
 
+    /// <summary>Where DocFX and the Unity xref maps are downloaded, for all projects of this user.</summary>
+    public required string DownloadsFolder { get; init; }
+
+    /// <summary>The Unity versions (major.minor) whose xref map is cached.</summary>
+    public required IReadOnlyList<string> UnityXrefMaps { get; init; }
+
     public static CheckReport Create() => new()
     {
         ToolVersion = typeof(CheckReport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown",
         DocfxVersion = DocfxHost.Version,
         DocfxFolder = DocfxHost.InstallFolder,
         DocfxInstalled = DocfxHost.IsInstalled,
+        DownloadsFolder = DocfxHost.UserDataFolder,
+        UnityXrefMaps = UnityXrefMap.CachedVersions(),
     };
 
     public string ToJson() => JsonSerializer.Serialize(this);

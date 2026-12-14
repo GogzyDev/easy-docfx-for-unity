@@ -15,12 +15,27 @@ namespace EasyDocFX
         public const string PATH = "Preferences/Easy DocFX";
 
         private const string k_DotnetPathKey = "EasyDocFX.DotnetPath";
+        private const string k_PreviewServerKey = "EasyDocFX.UsePreviewServer";
 
         /// <summary>The dotnet executable to use instead of searching for one; empty to search.</summary>
         public static string DotnetPath
         {
             get => EditorPrefs.GetString(k_DotnetPathKey, "");
             set => EditorPrefs.SetString(k_DotnetPathKey, value?.Trim() ?? "");
+        }
+
+        /// <summary>Whether sites open through the local preview server; off opens them from disk.</summary>
+        public static bool UsePreviewServer
+        {
+            get => EditorPrefs.GetBool(k_PreviewServerKey, true);
+            set
+            {
+                EditorPrefs.SetBool(k_PreviewServerKey, value);
+                if (!value)
+                {
+                    PreviewServer.Stop();
+                }
+            }
         }
 
         [SettingsProvider]
@@ -64,6 +79,16 @@ namespace EasyDocFX
                 found.text = dotnet != null ? $"Using {dotnet}" : problem;
                 found.messageType = dotnet != null ? HelpBoxMessageType.Info : HelpBoxMessageType.Error;
             }
+
+            var preview = new Toggle("Preview Server")
+            {
+                value = UsePreviewServer,
+                tooltip = "Open generated sites through a web server on this computer (localhost only), which DocFX's table of contents "
+                    + "and search need. It starts when a site is opened and stops after 30 idle minutes or when the editor quits. "
+                    + "Off opens sites from disk.",
+            };
+            preview.RegisterValueChangedCallback(change => UsePreviewServer = change.newValue);
+            page.Add(preview);
 
             path.RegisterValueChangedCallback(change =>
             {

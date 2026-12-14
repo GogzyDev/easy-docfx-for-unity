@@ -9,7 +9,7 @@ namespace EasyDocFX.Tool;
 /// the user's custom CSS and JS, the footer date, and the partial that lists an interface's implementers. Being
 /// generated, it needs no upkeep from users and stays in step with the settings.
 /// </summary>
-internal sealed class SiteTemplate(Manifest manifest, WorkFolder work, TextWriter log, LogCounts counts)
+internal sealed class SiteTemplate(Manifest manifest, WorkFolder work, TextWriter log, Diagnostics counts)
 {
     /// <summary>Written to the site root on every build; main.js reads it to fill the footer date.</summary>
     public const string STAMP_FILE = "site-stamp.json";

@@ -136,7 +136,7 @@ internal sealed class BuildCommandTests
     public void Build_WritesSectionsWithTheirTablesOfContents()
     {
         Write("Docs/Manual/index.md", "# Manual\n");
-        Write("Docs/Manual/alpha.md", "# Alpha\n");
+        string alpha = Write("Docs/Manual/alpha.md", "# Alpha\n\n[Broken](missing-page.md)\n");
         Write("Docs/Manual/zeta.md", "# Zeta\n");
         Write("Docs/Manual/order.yml", "- zeta\n- missing\n");
         Write("Docs/Manual/advanced/index.md", "# Advanced Topics\n");
@@ -169,7 +169,16 @@ internal sealed class BuildCommandTests
         Assert.That(Path.Combine(m_Root, "Docs", "index.md"), Does.Exist, "starter home page");
         Assert.That(Path.Combine(m_Root, "Docs", "Notes", "index.md"), Does.Exist, "starter section");
         Assert.That(Path.Combine(work, "staging", "guides", "toc.yml"), Does.Not.Exist, "a hand-written toc.yml is used as written");
-        Assert.That(File.ReadAllText(Path.Combine(work, "build.log")), Does.Contain("lists 'missing'"));
+
+        // The editor's log window lists these with links to the files.
+        using (JsonDocument diagnostics = JsonDocument.Parse(File.ReadAllText(Path.Combine(work, "diagnostics.json"))))
+        {
+            var items = diagnostics.RootElement.EnumerateArray()
+                .Select(item => (Code: item.GetProperty("Code").GetString(), File: item.GetProperty("File").GetString(), Line: item.GetProperty("Line").GetInt32()))
+                .ToList();
+            Assert.That(items, Does.Contain(("InvalidFileLink", alpha, 3)), "DocFX's warning, with its file and line");
+            Assert.That(items, Does.Contain(("", Path.Combine(m_Root, "Docs", "Manual", "order.yml"), 0)), "the tool's own warning");
+        }
 
         string site = Path.Combine(m_Root, "site");
         Assert.That(TocNames(Path.Combine(site, "toc.json")), Is.EqualTo(new[] { "Manual", "API Reference", "Guides", "Release Notes" }));

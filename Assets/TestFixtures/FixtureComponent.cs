@@ -6,6 +6,7 @@ namespace EasyDocFX.TestFixtures
     /// A component with known content for the end-to-end tests: each member covers one thing the generated
     /// documentation has to get right. Change it together with the tests that check it.
     /// </summary>
+    [DocsHelpURL]
     public class FixtureComponent : MonoBehaviour, IFixtureService
     {
         /// <summary>A public field: documented with the default API scope.</summary>

@@ -12,6 +12,9 @@ internal sealed class WorkFolder(string root)
 
     public string LogFile => Path.Combine(Root, "build.log");
 
+    /// <summary>The run's warnings and errors, written before its final status.</summary>
+    public string DiagnosticsFile => Path.Combine(Root, "diagnostics.json");
+
     public string DocfxConfigFile => Path.Combine(Root, "docfx.json");
 
     /// <summary>One generated project file per documented assembly.</summary>

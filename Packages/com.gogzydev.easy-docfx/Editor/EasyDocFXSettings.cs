@@ -13,84 +13,101 @@ namespace EasyDocFX
     {
         public const string DEFAULT_OUTPUT_FOLDER = "_site";
 
-        [SerializeField]
-        [Tooltip("Where the site is written, relative to the project folder. It is emptied before each build, so Easy DocFX only uses an empty folder or one it made.")]
-        private string m_OutputFolder = DEFAULT_OUTPUT_FOLDER;
+        private const string k_ViewedProfileKey = "EasyDocFX.ViewedProfile";
 
         [SerializeField]
-        [Tooltip("Shown in the navbar and the browser tab. Empty uses the product name from Player Settings.")]
-        private string m_SiteTitle = "";
+        private List<Profile> m_Profiles = new List<Profile> { Profile.Create("Default") };
 
         [SerializeField]
-        [Tooltip("The assemblies to document: pick an assembly definition, or type the name of an assembly that has none, such as Assembly-CSharp.")]
-        private List<AssemblyEntry> m_Assemblies = new List<AssemblyEntry> { AssemblyEntry.FromName("Assembly-CSharp") };
+        [Tooltip("The profile Generate builds, for everyone working on the project and for CI unless it names another.")]
+        private string m_ActiveProfile = "Default";
 
-        [SerializeField]
-        [Tooltip("The lowest visibility documented. Include rules can add members below it, such as serialized private fields.")]
-        private ApiScope m_ApiScope = ApiScope.Public;
+        public IReadOnlyList<Profile> Profiles => m_Profiles;
 
-        [SerializeField]
-        [Tooltip("Document members that explicitly implement an interface (void IService.Run()) whenever the interface is documented.")]
-        private bool m_ExplicitInterfaceImplementations = true;
+        /// <summary>The profile Generate builds: the one named active, or else the first.</summary>
+        public Profile ActiveProfile => m_Profiles.Find(profile => profile.Name == m_ActiveProfile) ?? m_Profiles[0];
 
-        [SerializeField]
-        [Tooltip("Scripting defines added to the editor's, e.g. to document code under #if MY_FEATURE.")]
-        private List<string> m_AddDefines = new List<string>();
-
-        [SerializeField]
-        [Tooltip("Scripting defines removed from the editor's. Remove UNITY_EDITOR to leave out code under #if UNITY_EDITOR.")]
-        private List<string> m_RemoveDefines = new List<string>();
-
-        [SerializeField]
-        [Tooltip("Include rules document what the API scope leaves out; exclude rules leave things out and always win. "
-            + "Attribute rules also match attributes derived from the one named.")]
-        private List<ApiRule> m_Rules = ApiRule.CreateDefaults();
-
-        [SerializeField]
-        [Tooltip("The Markdown file the site opens on, relative to the project. Name it index.md. A missing file is created "
-            + "with links to the sections on the next Generate; empty uses a generated page.")]
-        private string m_HomePage = "Docs/index.md";
-
-        [SerializeField]
-        [Tooltip("The navbar, in order. Each folder section gets a table of contents made from its pages; a toc.yml in a folder "
-            + "is used as written, and an order.yml lists what comes first.")]
-        private List<SiteSection> m_Sections = new List<SiteSection> { SiteSection.Api() };
-
-        [SerializeField]
-        private Presentation m_Presentation = new Presentation();
-
-        public string OutputFolder => m_OutputFolder;
-
-        public string SiteTitle => string.IsNullOrWhiteSpace(m_SiteTitle) ? PlayerSettings.productName : m_SiteTitle;
-
-        public IReadOnlyList<AssemblyEntry> Assemblies => m_Assemblies;
-
-        public Presentation Presentation => m_Presentation;
-
-        /// <summary>Everything the collect stage reads, in the form it takes.</summary>
-        public CollectOptions ToCollectOptions()
-        {
-            return new CollectOptions
-            {
-                Assemblies = m_Assemblies,
-                OutputFolder = m_OutputFolder,
-                SiteTitle = SiteTitle,
-                ApiScope = m_ApiScope,
-                ExplicitInterfaceImplementations = m_ExplicitInterfaceImplementations,
-                AddDefines = m_AddDefines,
-                RemoveDefines = m_RemoveDefines,
-                Rules = m_Rules,
-                HomePage = m_HomePage,
-                Sections = m_Sections,
-                Presentation = m_Presentation,
-            };
-        }
 
         private void OnEnable()
         {
             // ScriptableSingleton objects are read-only by default; the settings page edits this one. Set here,
             // not by the page, so the saved file always has the same flags.
             hideFlags = HideFlags.HideAndDontSave & ~HideFlags.NotEditable;
+            if (m_Profiles.Count == 0)
+            {
+                m_Profiles.Add(Profile.Create("Default"));
+            }
+        }
+
+        /// <summary>
+        /// The profile the settings page shows, for this user only (UserSettings/, not committed), so looking at another
+        /// profile changes nothing for the team. It is the active profile until the user picks another.
+        /// </summary>
+        public Profile ViewedProfile
+        {
+            get
+            {
+                string name = EditorUserSettings.GetConfigValue(k_ViewedProfileKey);
+                return m_Profiles.Find(profile => profile.Name == name) ?? ActiveProfile;
+            }
+            set => EditorUserSettings.SetConfigValue(k_ViewedProfileKey, value?.Name);
+        }
+
+        public Profile FindProfile(string name) => m_Profiles.Find(profile => profile.Name == name);
+
+        /// <summary>Makes a profile the one Generate builds, for the whole team.</summary>
+        public void SetActiveProfile(Profile profile)
+        {
+            m_ActiveProfile = profile.Name;
+            SaveSettings();
+        }
+
+        /// <summary>Adds a profile with a name no other profile has, and shows it; the active profile stays.</summary>
+        public Profile AddProfile(Profile template, string name)
+        {
+            string unique = name;
+            for (int i = 2; m_Profiles.Exists(profile => profile.Name == unique); i++)
+            {
+                unique = $"{name} {i}";
+            }
+
+            Profile added = template == null ? Profile.Create(unique) : template.Clone(unique);
+            m_Profiles.Add(added);
+            SaveSettings();
+            ViewedProfile = added;
+            return added;
+        }
+
+        /// <summary>Removes a profile; the last one stays. Removing the active one makes the first active.</summary>
+        public void RemoveProfile(Profile profile)
+        {
+            bool wasActive = profile == ActiveProfile;
+            if (m_Profiles.Count > 1 && m_Profiles.Remove(profile))
+            {
+                if (wasActive)
+                {
+                    m_ActiveProfile = m_Profiles[0].Name;
+                }
+
+                SaveSettings();
+                ViewedProfile = ActiveProfile;
+            }
+        }
+
+        /// <summary>Keeps the active and viewed profiles pointing at a profile whose name was just changed.</summary>
+        public void OnProfileRenamed(string oldName, string newName)
+        {
+            if (m_ActiveProfile == oldName)
+            {
+                m_ActiveProfile = newName;
+            }
+
+            if (EditorUserSettings.GetConfigValue(k_ViewedProfileKey) == oldName)
+            {
+                EditorUserSettings.SetConfigValue(k_ViewedProfileKey, newName);
+            }
+
+            SaveSettings();
         }
 
         /// <summary>Writes the settings file; call after every change.</summary>

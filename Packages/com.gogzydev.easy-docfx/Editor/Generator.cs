@@ -4,42 +4,56 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using Unity.Scripting.LifecycleManagement;
 using UnityEditor;
+using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 namespace EasyDocFX
 {
     /// <summary>
     /// Runs generation: collects the manifest, starts the tool with dotnet, and follows it until it ends.
-    /// The editor button, the menu, batchmode and the CLI all come here. A run outlives domain reloads:
+    /// The editor button, the menu, batchmode and the CLI all come here. A run outlives code reloads:
     /// what identifies it is kept in <see cref="SessionState"/>, and its progress and result are read from
     /// status.json, so after a reload the editor picks the run up again instead of losing or blocking it.
     /// </summary>
-    [InitializeOnLoad]
-    internal static class Generator
+    internal static partial class Generator
     {
         private const string k_RunIdKey = "EasyDocFX.RunId";
         private const string k_ProcessIdKey = "EasyDocFX.ProcessId";
         private const string k_ProcessStartKey = "EasyDocFX.ProcessStart";
         private const string k_StartedAtKey = "EasyDocFX.StartedAt";
         private const string k_ProgressIdKey = "EasyDocFX.ProgressId";
+        private const string k_OpenWhenDoneKey = "EasyDocFX.OpenWhenDone";
+        private const string k_ProfileKey = "EasyDocFX.Profile";
         private const double k_PollSeconds = 0.25;
 
         private static double s_NextPoll;
 
-        // Set when this domain is about to unload; see OnProgressCancelled.
+        // Set when the code is about to unload; see OnProgressCancelled.
         private static bool s_Unloading;
 
         /// <summary>Raised when a run starts, advances or ends, so views can repaint.</summary>
         public static event Action Changed;
 
-        static Generator()
+        [OnCodeLoaded]
+        private static void OnCodeLoaded()
         {
+            s_Unloading = false;
             if (IsRunning)
             {
-                // The run started before this domain reload; follow it again once the editor is ready.
+                // The run started before this code reload; follow it again once the editor is ready.
                 EditorApplication.delayCall += Attach;
             }
+        }
+
+        /// <summary>Lets go of the editor's callbacks; the run goes on, and the reloaded code follows it again.</summary>
+        [OnCodeUnloading]
+        private static void OnCodeUnloading()
+        {
+            s_Unloading = true;
+            EditorApplication.update -= Poll;
+            EditorApplication.quitting -= Cancel;
         }
 
         public static bool IsRunning => !string.IsNullOrEmpty(RunId);
@@ -48,8 +62,11 @@ namespace EasyDocFX
 
         /// <summary>Starts a run in the background. Problems found before the tool starts go to the console.</summary>
         /// <returns>Whether the run started.</returns>
-        public static bool Generate()
+        /// <param name="profile">The profile to build; null for the active profile, which the editor's buttons always use.</param>
+        /// <param name="openWhenDone">Open the site in the browser once it's built, even after a code reload.</param>
+        public static bool Generate(Profile profile = null, bool openWhenDone = false)
         {
+            profile = profile ?? EasyDocFXSettings.instance.ActiveProfile;
             if (IsRunning)
             {
                 Debug.LogWarning("Easy DocFX is already generating the documentation; wait for it to finish or cancel it.");
@@ -72,9 +89,10 @@ namespace EasyDocFX
 
             Manifest manifest;
             var warnings = new List<string>();
+            EasyDocFXEvents.RaiseGenerationStarting(profile.Name);
             try
             {
-                manifest = Collector.Collect(EasyDocFXSettings.instance, warnings);
+                manifest = Collector.Collect(profile.ToCollectOptions(), warnings);
                 Collector.Write(manifest, WorkFolder.ManifestFile);
             }
             catch (InvalidOperationException exception)
@@ -90,6 +108,12 @@ namespace EasyDocFX
                 }
             }
 
+            if (!Downloads.Confirm(manifest, dotnet))
+            {
+                return false;
+            }
+
+            EasyDocFXEvents.RaiseManifestWritten(Path.GetFullPath(WorkFolder.ManifestFile));
             string runId = Guid.NewGuid().ToString("N");
             new BuildStatus { RunId = runId, State = BuildStatus.RUNNING, Stage = "Starting", OutputFolder = manifest.OutputFolder }.Write();
             Process process;
@@ -111,6 +135,8 @@ namespace EasyDocFX
                 SessionState.SetInt(k_ProcessIdKey, process.Id);
                 SessionState.SetString(k_ProcessStartKey, process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
                 SessionState.SetString(k_StartedAtKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
+                SessionState.SetBool(k_OpenWhenDoneKey, openWhenDone);
+                SessionState.SetString(k_ProfileKey, profile.Name);
             }
 
             Attach();
@@ -133,7 +159,7 @@ namespace EasyDocFX
 
         /// <summary>
         /// Runs dotnet without reading its output: the tool writes its log and status.json itself, and a pipe
-        /// into this process would break at the next domain reload.
+        /// into this process would break at the next code reload.
         /// </summary>
         internal static Process StartTool(string dotnet, string toolPath, string manifestFile, string runId)
         {
@@ -148,7 +174,7 @@ namespace EasyDocFX
                 return;
             }
 
-            // A run followed again after a domain reload gets a new item; the old one died with its domain.
+            // A run followed again after a code reload gets a new item; the old one went with the old code.
             int previous = SessionState.GetInt(k_ProgressIdKey, -1);
             if (Progress.Exists(previous))
             {
@@ -163,8 +189,6 @@ namespace EasyDocFX
             EditorApplication.update += Poll;
             EditorApplication.quitting -= Cancel;
             EditorApplication.quitting += Cancel;
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
-            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
             Changed?.Invoke();
         }
 
@@ -184,10 +208,6 @@ namespace EasyDocFX
             return true;
         }
 
-        private static void OnBeforeAssemblyReload()
-        {
-            s_Unloading = true;
-        }
 
         private static void Poll()
         {
@@ -260,7 +280,6 @@ namespace EasyDocFX
         {
             EditorApplication.update -= Poll;
             EditorApplication.quitting -= Cancel;
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
             int progressId = SessionState.GetInt(k_ProgressIdKey, -1);
             string elapsed = Elapsed();
             SessionState.EraseString(k_RunIdKey);
@@ -268,6 +287,10 @@ namespace EasyDocFX
             SessionState.EraseString(k_ProcessStartKey);
             SessionState.EraseString(k_StartedAtKey);
             SessionState.EraseInt(k_ProgressIdKey);
+            bool open = SessionState.GetBool(k_OpenWhenDoneKey, false);
+            string profile = SessionState.GetString(k_ProfileKey, "");
+            SessionState.EraseBool(k_OpenWhenDoneKey);
+            SessionState.EraseString(k_ProfileKey);
 
             if (Progress.Exists(progressId))
             {
@@ -282,17 +305,25 @@ namespace EasyDocFX
                     Debug.Log($"Easy DocFX generated the documentation in {elapsed}: {status.OutputFolder}");
                     break;
                 case BuildStatus.SUCCEEDED:
-                    Debug.LogWarning($"Easy DocFX generated the documentation in {elapsed} with {status.Warnings} warning(s), listed in {log}. Site: {status.OutputFolder}");
+                    Debug.LogWarning($"Easy DocFX generated the documentation in {elapsed} with {status.Warnings} warning(s), listed in Tools > Documentation > Log. Site: {status.OutputFolder}");
                     break;
                 case BuildStatus.CANCELLED:
                     Debug.Log("Easy DocFX: documentation generation was cancelled.");
                     break;
                 default:
-                    Debug.LogError($"Easy DocFX couldn't generate the documentation: {status.Message}\nLog: {log}");
+                    Debug.LogError($"Easy DocFX couldn't generate the documentation: {status.Message}\nTools > Documentation > Log lists the problems; the full log is {log}.");
                     break;
             }
 
             Changed?.Invoke();
+            var state = status.State == BuildStatus.SUCCEEDED ? GenerationState.Succeeded
+                : status.State == BuildStatus.CANCELLED ? GenerationState.Cancelled : GenerationState.Failed;
+            EasyDocFXEvents.RaiseGenerationFinished(new GenerationResult(profile, state, status.Message, status.Warnings, status.Errors,
+                status.OutputFolder, Path.GetFullPath(WorkFolder.LogFile)));
+            if (open && state == GenerationState.Succeeded)
+            {
+                Application.OpenURL(PreviewServer.PageUrl(status.OutputFolder));
+            }
         }
 
         private static string Elapsed()

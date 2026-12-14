@@ -121,11 +121,9 @@ namespace EasyDocFX
                 yield break;
             }
 
-            int? exitCode = DotnetProcess.RunAndRead(dotnet, $"\"{PackagePaths.ToolPath}\" check", k_TimeoutMilliseconds, out string output);
-            ToolCheck report = exitCode == 0 ? ParseToolCheck(output) : null;
+            ToolCheck report = ToolCheck.Run(dotnet, out string reason);
             if (report == null)
             {
-                string reason = exitCode == null ? "didn't answer within 30 seconds" : $"failed (exit code {exitCode}): {output.Trim()}";
                 yield return Fail(tool, $"{PackagePaths.ToolPath} {reason}. Reinstall the package.");
                 yield return Fail(docfx, "Can't be checked without the build tool.");
                 yield break;
@@ -140,35 +138,49 @@ namespace EasyDocFX
                 docfx.Result = CheckResult.Passed;
                 docfx.Message = $"DocFX {report.DocfxVersion}, {report.DocfxFolder}";
             }
+            else if (Downloads.IsInstalling)
+            {
+                docfx.Result = CheckResult.Warning;
+                docfx.Message = $"Installing DocFX {report.DocfxVersion} into {report.DocfxFolder}…";
+            }
             else
             {
                 docfx.Result = CheckResult.Warning;
-                docfx.Message = $"DocFX {report.DocfxVersion} isn't installed yet. The next Generate downloads it from NuGet "
-                    + $"(about 290 MB, once per machine) into {report.DocfxFolder}, so that run needs internet access.";
+                docfx.Message = $"DocFX {report.DocfxVersion} isn't installed yet. Install downloads it from NuGet now (about 290 MB, "
+                    + $"once per machine) into {report.DocfxFolder}; otherwise the next Generate does.";
+                docfx.Fixes.Add(("Install", () => Downloads.InstallDocfx(dotnet, _ => DoctorWindow.Open())));
             }
 
             yield return docfx;
+
+            var downloads = new DoctorCheck
+            {
+                Title = "Downloads",
+                Result = CheckResult.Passed,
+                Message = $"{report.DownloadsFolder} ({Downloads.Size(report.DownloadsFolder)}): DocFX and Unity xref maps, shared by all your projects.",
+            };
+            if (Directory.Exists(report.DownloadsFolder))
+            {
+                downloads.Fixes.Add(("Show", () => EditorUtility.RevealInFinder(report.DownloadsFolder)));
+                downloads.Fixes.Add(("Remove", () =>
+                {
+                    if (Downloads.Remove(report.DownloadsFolder))
+                    {
+                        DoctorWindow.Open();
+                    }
+                }));
+            }
+
+            yield return downloads;
         }
 
-        private static ToolCheck ParseToolCheck(string output)
-        {
-            string json = output.Split('\n').Select(line => line.Trim()).LastOrDefault(line => line.StartsWith("{", StringComparison.Ordinal));
-            try
-            {
-                return json == null ? null : JsonUtility.FromJson<ToolCheck>(json);
-            }
-            catch (ArgumentException)
-            {
-                return null;
-            }
-        }
 
         private static DoctorCheck CheckAssemblies()
         {
             var check = new DoctorCheck { Title = "Assemblies" };
             check.Fixes.Add(("Edit", () => SettingsService.OpenProjectSettings(EasyDocFXSettingsProvider.PATH)));
             var warnings = new List<string>();
-            List<Assembly> selected = Collector.SelectAssemblies(EasyDocFXSettings.instance.Assemblies, warnings);
+            List<Assembly> selected = Collector.SelectAssemblies(EasyDocFXSettings.instance.ActiveProfile.Assemblies, warnings);
             if (selected.Count == 0)
             {
                 check.Result = CheckResult.Failed;
@@ -186,7 +198,7 @@ namespace EasyDocFX
         private static DoctorCheck CheckOutputFolder()
         {
             var check = new DoctorCheck { Title = "Output folder" };
-            string folder = Path.GetFullPath(EasyDocFXSettings.instance.OutputFolder);
+            string folder = Path.GetFullPath(EasyDocFXSettings.instance.ActiveProfile.OutputFolder);
             bool foreign = Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()
                 && !File.Exists(Path.Combine(folder, k_OutputMarkerFileName));
             if (foreign)
@@ -215,16 +227,6 @@ namespace EasyDocFX
         {
             check.Fixes.Add(("Download .NET", () => Application.OpenURL(k_DownloadUrl)));
             check.Fixes.Add(("Set path", () => SettingsService.OpenUserPreferences(EasyDocFXPreferences.PATH)));
-        }
-
-        /// <summary>The JSON the tool's <c>check</c> command prints (EasyDocFX.Tool.CheckReport).</summary>
-        [Serializable]
-        private sealed class ToolCheck
-        {
-            public string ToolVersion = "";
-            public string DocfxVersion = "";
-            public string DocfxFolder = "";
-            public bool DocfxInstalled;
         }
     }
 }

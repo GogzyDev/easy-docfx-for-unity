@@ -95,6 +95,9 @@ namespace EasyDocFX.Tests
                 Assert.That(api, Does.Contain("summary: <p>Shown in the Inspector.</p>"));
                 string page = File.ReadAllText(Path.Combine(root, "site", "api", k_FixtureAssembly + ".FixtureComponent.html"));
                 Assert.That(page, Does.Contain("https://docs.unity3d.com/").And.Contain("ScriptReference/MonoBehaviour.html"));
+                // Open Documentation and [DocsHelpURL] find a type's page through the site's xref map.
+                Type component = Type.GetType("EasyDocFX.TestFixtures.FixtureComponent, " + k_FixtureAssembly);
+                Assert.That(SiteIndex.PageFor(Path.Combine(root, "site"), SiteIndex.Uid(component)), Is.EqualTo("api/EasyDocFX.TestFixtures.FixtureComponent.html"));
             }
             finally
             {
