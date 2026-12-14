@@ -43,6 +43,7 @@ namespace EasyDocFX
                 Rules = CollectRules(options.Rules, warnings),
                 HomePage = OptionalPath(options.HomePage),
                 Sections = sections,
+                WarningsAsErrors = options.WarningsAsErrors,
             };
             AddPresentation(manifest, options.Presentation, warnings);
             foreach (Assembly assembly in selected)
@@ -237,6 +238,96 @@ namespace EasyDocFX
         private static string ToAbsolutePath(string path)
         {
             return Path.GetFullPath(FileUtil.GetPhysicalPath(path));
+        }
+
+        /// <summary>
+        /// For a collect-only run, whose build runs elsewhere: another CI step, container or machine, without Unity.
+        /// Copies what the build needs from outside the project (Unity's assemblies and analyzers, the tool) into the
+        /// work folder, and makes every path relative (see EasyDocFX.Tool.Manifest), so the project can be anywhere.
+        /// </summary>
+        /// <param name="workFolder">The folder the manifest will be written to; the copies go beside it.</param>
+        public static void MakePortable(Manifest manifest, string workFolder)
+        {
+            string project = manifest.ProjectFolder;
+            string references = Path.Combine(workFolder, "references");
+            string analyzers = Path.Combine(workFolder, "analyzers");
+            string Relative(string path) => string.IsNullOrEmpty(path) ? path : Path.GetRelativePath(project, path);
+            string Inside(string path, string folder) => IsInside(project, path) ? path : Copy(path, folder);
+
+            manifest.ProjectFolder = Path.GetRelativePath(workFolder, project);
+            manifest.OutputFolder = Relative(manifest.OutputFolder);
+            manifest.HomePage = Relative(manifest.HomePage);
+            manifest.LogoFile = Relative(manifest.LogoFile);
+            manifest.FaviconFile = Relative(manifest.FaviconFile);
+            manifest.CustomTemplateFolder = Relative(manifest.CustomTemplateFolder);
+            foreach (ManifestSection section in manifest.Sections)
+            {
+                section.Folder = Relative(section.Folder);
+            }
+
+            foreach (ManifestCrossReference reference in manifest.CrossReferences.Where(reference => reference.Kind == nameof(CrossReferenceKind.File)))
+            {
+                reference.Value = Relative(Inside(reference.Value, references));
+            }
+
+            foreach (ManifestAssembly assembly in manifest.Assemblies)
+            {
+                assembly.SourceFiles = assembly.SourceFiles.Select(Relative).ToList();
+                assembly.References = assembly.References.Select(path => Relative(Inside(path, references))).ToList();
+                assembly.Analyzers = assembly.Analyzers.Select(path => Relative(Inside(path, analyzers))).ToList();
+            }
+
+            CopyFolder(Path.GetDirectoryName(PackagePaths.ToolPath), Path.GetDirectoryName(PortableToolPath(workFolder)));
+        }
+
+        /// <summary>Where <see cref="MakePortable"/> puts the tool, so the build step finds it at a known path.</summary>
+        public static string PortableToolPath(string workFolder)
+        {
+            return Path.Combine(workFolder, "tool", Path.GetFileName(PackagePaths.ToolPath));
+        }
+
+        private static bool IsInside(string folder, string path)
+        {
+            string relative = Path.GetRelativePath(folder, path);
+            return !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
+        }
+
+        /// <summary>
+        /// Copies a file, with the DLLs beside it (an analyzer's dependencies), into a subfolder named after its folder,
+        /// so files with the same name from different folders don't collide. Unchanged copies are kept.
+        /// </summary>
+        private static string Copy(string path, string folder)
+        {
+            string source = Path.GetDirectoryName(path);
+            string target = Path.Combine(folder, Hash128.Compute(source).ToString().Substring(0, 12));
+            foreach (string file in Directory.GetFiles(source, "*.dll").Append(path).Distinct())
+            {
+                CopyIfChanged(file, Path.Combine(target, Path.GetFileName(file)));
+            }
+
+            return Path.Combine(target, Path.GetFileName(path));
+        }
+
+        private static void CopyFolder(string source, string target)
+        {
+            foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                CopyIfChanged(file, Path.Combine(target, Path.GetRelativePath(source, file)));
+            }
+        }
+
+        private static void CopyIfChanged(string source, string target)
+        {
+            var from = new FileInfo(source);
+            var to = new FileInfo(target);
+            if (to.Exists && to.Length == from.Length && to.LastWriteTimeUtc == from.LastWriteTimeUtc)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.Copy(source, target, true);
+            File.SetLastWriteTimeUtc(target, from.LastWriteTimeUtc);
         }
 
         /// <summary>

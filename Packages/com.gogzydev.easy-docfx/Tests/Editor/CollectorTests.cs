@@ -63,7 +63,8 @@ namespace EasyDocFX.Tests
 
         /// <summary>
         /// The contract between the stages, end to end: the tool builds what the editor collects, with the
-        /// editor's defines and the default rules. Needs the .NET SDK and DocFX, so it runs on developer machines; CI's Unity image
+        /// editor's defines and the default rules. The manifest is a collect-only one, as CI builds it elsewhere: the
+        /// tool runs from the copy beside it, and reads its relative paths and copied references. Needs the .NET SDK and DocFX, so it runs on developer machines; CI's Unity image
         /// has no .NET SDK and covers the tool side in its own job.
         /// </summary>
         [Test]
@@ -79,10 +80,13 @@ namespace EasyDocFX.Tests
             {
                 var options = new CollectOptions { Assemblies = new[] { AssemblyEntry.FromName(k_FixtureAssembly) }, OutputFolder = Path.Combine(root, "site"), SiteTitle = "Fixture" };
                 Manifest manifest = Collector.Collect(options, new List<string>());
-                string manifestFile = Path.Combine(root, "work", "manifest.json");
+                string work = Path.Combine(root, "work");
+                Collector.MakePortable(manifest, work);
+                string manifestFile = Path.Combine(work, "manifest.json");
                 Collector.Write(manifest, manifestFile);
+                Assert.That(Path.IsPathRooted(manifest.ProjectFolder) || manifest.Assemblies[0].References.Any(Path.IsPathRooted), Is.False);
 
-                RunTool(manifestFile);
+                RunTool(Collector.PortableToolPath(work), manifestFile);
 
                 var status = JsonUtility.FromJson<BuildStatus>(File.ReadAllText(Path.Combine(root, "work", "status.json")));
                 Assert.That(status.State, Is.EqualTo(BuildStatus.SUCCEEDED), status.Message);
@@ -108,7 +112,7 @@ namespace EasyDocFX.Tests
             }
         }
 
-        private static void RunTool(string manifestFile)
+        private static void RunTool(string toolPath, string manifestFile)
         {
             string dotnet = DotnetLocator.Find(out string problem);
             if (dotnet == null)
@@ -116,7 +120,7 @@ namespace EasyDocFX.Tests
                 Assert.Ignore(problem);
             }
 
-            Process process = Generator.StartTool(dotnet, PackagePaths.ToolPath, manifestFile, "test");
+            Process process = Generator.StartTool(dotnet, toolPath, manifestFile, "test");
 
             using (process)
             {

@@ -60,45 +60,57 @@ namespace EasyDocFX
 
         private static string RunId => SessionState.GetString(k_RunIdKey, "");
 
-        /// <summary>Starts a run in the background. Problems found before the tool starts go to the console.</summary>
-        /// <returns>Whether the run started.</returns>
-        /// <param name="profile">The profile to build; null for the active profile, which the editor's buttons always use.</param>
+        /// <summary>Starts a run of a profile in the background, as the editor's buttons do (with the active profile).</summary>
+        /// <returns>Whether the run started; problems found before the tool starts go to the console.</returns>
+        /// <param name="profile">The profile to build; null for the active profile.</param>
         /// <param name="openWhenDone">Open the site in the browser once it's built, even after a code reload.</param>
         public static bool Generate(Profile profile = null, bool openWhenDone = false)
+        {
+            return Start(profile, new RunOptions { OpenWhenDone = openWhenDone }, wait: false).State != GenerationState.Failed;
+        }
+
+        /// <summary>
+        /// Runs a profile and blocks until the site is built, for batchmode and scripts. In the editor a progress bar
+        /// shows the stage and can cancel the run.
+        /// </summary>
+        public static GenerationResult GenerateAndWait(Profile profile, RunOptions options)
+        {
+            return Start(profile, options, wait: true);
+        }
+
+        /// <summary>
+        /// Collects, then starts the tool and either follows it in the background or waits for it. Every failure is
+        /// logged and, once <see cref="EasyDocFXEvents.GenerationStarting"/> was raised, reported to
+        /// <see cref="EasyDocFXEvents.GenerationFinished"/> too.
+        /// </summary>
+        /// <returns>The result of a finished run; for a run started in the background, Succeeded means it started.</returns>
+        internal static GenerationResult Start(Profile profile, RunOptions options, bool wait)
         {
             profile = profile ?? EasyDocFXSettings.instance.ActiveProfile;
             if (IsRunning)
             {
-                Debug.LogWarning("Easy DocFX is already generating the documentation; wait for it to finish or cancel it.");
-                return false;
+                string message = "Easy DocFX is already generating the documentation; wait for it to finish or cancel it.";
+                Debug.LogWarning(message);
+                return new GenerationResult(profile.Name, GenerationState.Failed, message, 0, 0, "", "");
             }
 
-            string toolPath = PackagePaths.ToolPath;
-            if (!File.Exists(toolPath))
+            EasyDocFXEvents.RaiseGenerationStarting(profile.Name);
+            CollectOptions collectOptions = profile.ToCollectOptions();
+            if (!string.IsNullOrEmpty(options.OutputFolder))
             {
-                Debug.LogError($"Easy DocFX can't generate: {Doctor.MissingToolMessage}");
-                return false;
+                collectOptions.OutputFolder = options.OutputFolder;
             }
 
-            DoctorCheck dotnetCheck = Doctor.CheckDotnet(out string dotnet);
-            if (dotnetCheck.Result == CheckResult.Failed)
-            {
-                Debug.LogError($"Easy DocFX can't generate: {dotnetCheck.Message} Tools > Documentation > Doctor checks the rest of the setup.");
-                return false;
-            }
-
+            collectOptions.WarningsAsErrors |= options.WarningsAsErrors;
             Manifest manifest;
             var warnings = new List<string>();
-            EasyDocFXEvents.RaiseGenerationStarting(profile.Name);
             try
             {
-                manifest = Collector.Collect(profile.ToCollectOptions(), warnings);
-                Collector.Write(manifest, WorkFolder.ManifestFile);
+                manifest = Collector.Collect(collectOptions, warnings);
             }
             catch (InvalidOperationException exception)
             {
-                Debug.LogError($"Easy DocFX can't generate: {exception.Message}");
-                return false;
+                return Failed(profile, exception.Message);
             }
             finally
             {
@@ -108,12 +120,30 @@ namespace EasyDocFX
                 }
             }
 
-            if (!Downloads.Confirm(manifest, dotnet))
+            string toolPath = PackagePaths.ToolPath;
+            if (!File.Exists(toolPath))
             {
-                return false;
+                return Failed(profile, Doctor.MissingToolMessage);
             }
 
-            EasyDocFXEvents.RaiseManifestWritten(Path.GetFullPath(WorkFolder.ManifestFile));
+            if (options.CollectOnly)
+            {
+                return CollectOnly(profile, manifest);
+            }
+
+            Collector.Write(manifest, WorkFolder.ManifestFile);
+            EasyDocFXEvents.RaiseManifestWritten(WorkFolder.ManifestFile);
+            DoctorCheck dotnetCheck = Doctor.CheckDotnet(out string dotnet);
+            if (dotnetCheck.Result == CheckResult.Failed)
+            {
+                return Failed(profile, $"{dotnetCheck.Message} Tools > Documentation > Doctor checks the rest of the setup.");
+            }
+
+            if (!Downloads.Confirm(manifest, dotnet, options.CanAsk, out string declined))
+            {
+                return Failed(profile, declined, options.CanAsk ? GenerationState.Cancelled : GenerationState.Failed);
+            }
+
             string runId = Guid.NewGuid().ToString("N");
             new BuildStatus { RunId = runId, State = BuildStatus.RUNNING, Stage = "Starting", OutputFolder = manifest.OutputFolder }.Write();
             Process process;
@@ -125,8 +155,7 @@ namespace EasyDocFX
             {
                 string message = $"{dotnet} couldn't be started ({exception.Message}). Check the .NET SDK install, or the dotnet path in Preferences > Easy DocFX.";
                 new BuildStatus { RunId = runId, State = BuildStatus.FAILED, Stage = "Failed", Message = message }.Write();
-                Debug.LogError($"Easy DocFX can't generate: {message}");
-                return false;
+                return Failed(profile, message);
             }
 
             using (process)
@@ -135,12 +164,87 @@ namespace EasyDocFX
                 SessionState.SetInt(k_ProcessIdKey, process.Id);
                 SessionState.SetString(k_ProcessStartKey, process.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture));
                 SessionState.SetString(k_StartedAtKey, DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture));
-                SessionState.SetBool(k_OpenWhenDoneKey, openWhenDone);
+                SessionState.SetBool(k_OpenWhenDoneKey, options.OpenWhenDone);
                 SessionState.SetString(k_ProfileKey, profile.Name);
+                if (wait)
+                {
+                    return Finish(WaitFor(process));
+                }
             }
 
             Attach();
-            return true;
+            return new GenerationResult(profile.Name, GenerationState.Succeeded, "Started.", 0, 0, manifest.OutputFolder, WorkFolder.LogFile);
+        }
+
+        /// <summary>Writes the manifest for a build that runs elsewhere, with what it needs beside it.</summary>
+        private static GenerationResult CollectOnly(Profile profile, Manifest manifest)
+        {
+            Collector.MakePortable(manifest, WorkFolder.Root);
+            Collector.Write(manifest, WorkFolder.ManifestFile);
+            EasyDocFXEvents.RaiseManifestWritten(WorkFolder.ManifestFile);
+            string tool = Path.GetRelativePath(".", Collector.PortableToolPath(WorkFolder.Root));
+            string manifestFile = Path.GetRelativePath(".", WorkFolder.ManifestFile);
+            string message = $"Collected the manifest for the profile \"{profile.Name}\". To build the site, run this from the project folder, "
+                + $"with the .NET SDK installed: dotnet {tool} build --manifest {manifestFile}";
+            Debug.Log($"Easy DocFX: {message}");
+            var result = new GenerationResult(profile.Name, GenerationState.Succeeded, message, 0, 0, "", "");
+            EasyDocFXEvents.RaiseGenerationFinished(result);
+            return result;
+        }
+
+        private static GenerationResult Failed(Profile profile, string message, GenerationState state = GenerationState.Failed)
+        {
+            if (state == GenerationState.Failed)
+            {
+                Debug.LogError($"Easy DocFX can't generate: {message}");
+            }
+
+            var result = new GenerationResult(profile.Name, state, message, 0, 0, "", "");
+            EasyDocFXEvents.RaiseGenerationFinished(result);
+            return result;
+        }
+
+        /// <summary>
+        /// Blocks until the tool exits. Batchmode logs each stage, so CI shows progress; the editor shows a progress
+        /// bar whose Cancel stops the run.
+        /// </summary>
+        private static BuildStatus WaitFor(Process process)
+        {
+            string stage = "";
+            try
+            {
+                while (!process.WaitForExit(200))
+                {
+                    BuildStatus current = ReadCurrentStatus();
+                    if (current == null)
+                    {
+                        continue;
+                    }
+
+                    if (Application.isBatchMode && current.Stage != stage)
+                    {
+                        Debug.Log($"Easy DocFX: {current.Stage}");
+                    }
+
+                    stage = current.Stage;
+                    if (!Application.isBatchMode && EditorUtility.DisplayCancelableProgressBar("Generate documentation", stage, current.Progress))
+                    {
+                        ProcessTree.Kill(process.Id);
+                        var cancelled = new BuildStatus { RunId = RunId, State = BuildStatus.CANCELLED, Stage = "Cancelled", Message = "Cancelled from the editor." };
+                        cancelled.Write();
+                        return cancelled;
+                    }
+                }
+            }
+            finally
+            {
+                if (!Application.isBatchMode)
+                {
+                    EditorUtility.ClearProgressBar();
+                }
+            }
+
+            return ReadCurrentStatus() is BuildStatus status && status.IsFinished ? status : Crashed();
         }
 
         /// <summary>Stops the running build and everything it started.</summary>
@@ -228,19 +332,7 @@ namespace EasyDocFX
             {
                 // The tool writes its result just before it exits; read once more before calling it a crash.
                 status = ReadCurrentStatus();
-                if (status == null || !status.IsFinished)
-                {
-                    status = new BuildStatus
-                    {
-                        RunId = RunId,
-                        State = BuildStatus.FAILED,
-                        Stage = "Failed",
-                        Message = "The build tool stopped without reporting a result; the log may say why.",
-                    };
-                    status.Write();
-                }
-
-                Finish(status);
+                Finish(status != null && status.IsFinished ? status : Crashed());
                 return;
             }
 
@@ -250,6 +342,19 @@ namespace EasyDocFX
                 Progress.Report(progressId, status.Progress, status.Stage);
                 Changed?.Invoke();
             }
+        }
+
+        private static BuildStatus Crashed()
+        {
+            var status = new BuildStatus
+            {
+                RunId = RunId,
+                State = BuildStatus.FAILED,
+                Stage = "Failed",
+                Message = "The build tool stopped without reporting a result; the log may say why.",
+            };
+            status.Write();
+            return status;
         }
 
         /// <summary>status.json, if it belongs to the current run; an older run's file is ignored.</summary>
@@ -276,7 +381,7 @@ namespace EasyDocFX
             }
         }
 
-        private static void Finish(BuildStatus status)
+        private static GenerationResult Finish(BuildStatus status)
         {
             EditorApplication.update -= Poll;
             EditorApplication.quitting -= Cancel;
@@ -318,12 +423,14 @@ namespace EasyDocFX
             Changed?.Invoke();
             var state = status.State == BuildStatus.SUCCEEDED ? GenerationState.Succeeded
                 : status.State == BuildStatus.CANCELLED ? GenerationState.Cancelled : GenerationState.Failed;
-            EasyDocFXEvents.RaiseGenerationFinished(new GenerationResult(profile, state, status.Message, status.Warnings, status.Errors,
-                status.OutputFolder, Path.GetFullPath(WorkFolder.LogFile)));
+            var result = new GenerationResult(profile, state, status.Message, status.Warnings, status.Errors, status.OutputFolder, WorkFolder.LogFile);
+            EasyDocFXEvents.RaiseGenerationFinished(result);
             if (open && state == GenerationState.Succeeded)
             {
                 Application.OpenURL(PreviewServer.PageUrl(status.OutputFolder));
             }
+
+            return result;
         }
 
         private static string Elapsed()

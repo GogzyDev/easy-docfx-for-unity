@@ -6,6 +6,7 @@ namespace EasyDocFX
     /// <summary>
     /// What the collect stage hands to the tool (EasyDocFX.Tool.Manifest reads it). Field names are the JSON
     /// names, as JsonUtility writes them; any change bumps <see cref="SCHEMA_VERSION"/> on both sides.
+    /// Paths are absolute, except after <see cref="Collector.MakePortable"/>.
     /// </summary>
     [Serializable]
     internal sealed class Manifest
@@ -41,6 +42,7 @@ namespace EasyDocFX
         public string CustomTemplateFolder;
         public List<string> HiddenAttributes = new List<string>();
         public string TooltipHandling;
+        public bool WarningsAsErrors;
     }
 
     /// <summary>A cross-reference map: a URL, an absolute file, or empty for Unity's.</summary>

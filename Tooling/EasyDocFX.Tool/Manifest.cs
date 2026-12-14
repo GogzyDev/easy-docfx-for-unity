@@ -8,16 +8,21 @@ namespace EasyDocFX.Tool;
 /// out alone. It is the contract between the two stages, so any change bumps <see cref="SCHEMA_VERSION"/>
 /// and updates the editor's copy (EasyDocFX.Manifest) in the same change.
 /// </summary>
+/// <remarks>
+/// Paths may be relative, as a collect-only run writes them so the build can run on another machine or in
+/// another container: <see cref="ProjectFolder"/> to the manifest's folder, every other path to the project.
+/// <see cref="Load"/> makes them all absolute.
+/// </remarks>
 internal sealed record Manifest
 {
     public const int SCHEMA_VERSION = 1;
 
     public int SchemaVersion { get; init; }
 
-    /// <summary>Absolute path of the Unity project.</summary>
+    /// <summary>The Unity project.</summary>
     public required string ProjectFolder { get; init; }
 
-    /// <summary>Absolute path where the site is written.</summary>
+    /// <summary>Where the site is written.</summary>
     public required string OutputFolder { get; init; }
 
     public required string SiteTitle { get; init; }
@@ -33,13 +38,13 @@ internal sealed record Manifest
     /// <summary>The enabled include and exclude rules, in the order the user listed them.</summary>
     public IReadOnlyList<ApiRule> Rules { get; init; } = [];
 
-    /// <summary>Absolute path of the Markdown file used as the site's home page; empty for a generated one.</summary>
+    /// <summary>The Markdown file used as the site's home page; empty for a generated one.</summary>
     public string HomePage { get; init; } = "";
 
     /// <summary>The navbar, in order. Without the API section no API is generated.</summary>
     public IReadOnlyList<SiteSection> Sections { get; init; } = [new SiteSection { Name = "API", Kind = SectionKind.Api }];
 
-    /// <summary>Absolute paths of the logo and favicon images; empty for DocFX's own.</summary>
+    /// <summary>The logo and favicon images; empty for DocFX's own.</summary>
     public string LogoFile { get; init; } = "";
 
     public string FaviconFile { get; init; } = "";
@@ -72,13 +77,16 @@ internal sealed record Manifest
     /// <summary>Where links to other sites' APIs come from. The editor adds the Unity entry by default.</summary>
     public IReadOnlyList<CrossReference> CrossReferences { get; init; } = [];
 
-    /// <summary>Absolute path of a folder with main.css and main.js layered over the site's look; empty for none.</summary>
+    /// <summary>A folder with main.css and main.js layered over the site's look; empty for none.</summary>
     public string CustomTemplateFolder { get; init; } = "";
 
     /// <summary>Attributes left out of syntax blocks and attribute lists; attributes derived from them too.</summary>
     public IReadOnlyList<string> HiddenAttributes { get; init; } = [];
 
     public TooltipHandling TooltipHandling { get; init; } = TooltipHandling.SummaryOrRemarks;
+
+    /// <summary>Whether a build with warnings fails, so CI catches missing comments and broken links. The site is still written.</summary>
+    public bool WarningsAsErrors { get; init; }
 
     // Property names as declared (PascalCase), matching the field names Unity's JsonUtility writes; enums by
     // name, which the editor writes as strings so the file stays readable.
@@ -121,7 +129,35 @@ internal sealed record Manifest
             throw new ToolException("No assemblies were selected to document. Pick at least one in Project Settings > Easy DocFX.");
         }
 
-        return manifest;
+        return manifest.WithAbsolutePaths(Path.GetDirectoryName(Path.GetFullPath(path))!);
+    }
+
+    /// <summary>A copy with every relative path made absolute; see the remarks on <see cref="Manifest"/>.</summary>
+    private Manifest WithAbsolutePaths(string manifestFolder)
+    {
+        string project = Path.GetFullPath(Path.Combine(manifestFolder, ProjectFolder));
+        string Absolute(string path) => path.Length == 0 ? path : Path.GetFullPath(Path.Combine(project, path));
+        List<string> AllAbsolute(IEnumerable<string> paths) => paths.Select(Absolute).ToList();
+
+        return this with
+        {
+            ProjectFolder = project,
+            OutputFolder = Absolute(OutputFolder),
+            HomePage = Absolute(HomePage),
+            LogoFile = Absolute(LogoFile),
+            FaviconFile = Absolute(FaviconFile),
+            CustomTemplateFolder = Absolute(CustomTemplateFolder),
+            Sections = Sections.Select(section => section with { Folder = Absolute(section.Folder) }).ToList(),
+            CrossReferences = CrossReferences
+                .Select(reference => reference.Kind == CrossReferenceKind.File ? reference with { Value = Absolute(reference.Value) } : reference)
+                .ToList(),
+            Assemblies = Assemblies.Select(assembly => assembly with
+            {
+                SourceFiles = AllAbsolute(assembly.SourceFiles),
+                References = AllAbsolute(assembly.References),
+                Analyzers = AllAbsolute(assembly.Analyzers),
+            }).ToList(),
+        };
     }
 }
 
@@ -130,10 +166,10 @@ internal sealed record ManifestAssembly
 {
     public required string Name { get; init; }
 
-    /// <summary>Absolute paths of the C# files.</summary>
+    /// <summary>The C# files.</summary>
     public required IReadOnlyList<string> SourceFiles { get; init; }
 
-    /// <summary>Absolute paths of every referenced DLL, other project assemblies included.</summary>
+    /// <summary>Every referenced DLL, other project assemblies included.</summary>
     public required IReadOnlyList<string> References { get; init; }
 
     public IReadOnlyList<string> Defines { get; init; } = [];
@@ -221,7 +257,7 @@ internal sealed record SiteSection
 
     public SectionKind Kind { get; init; } = SectionKind.Folder;
 
-    /// <summary>Absolute path of a folder section's pages; empty for the API.</summary>
+    /// <summary>The folder of a section's pages; empty for the API.</summary>
     public string Folder { get; init; } = "";
 }
 
@@ -284,6 +320,6 @@ internal sealed record CrossReference
 {
     public CrossReferenceKind Kind { get; init; }
 
-    /// <summary>The URL or absolute file path; empty for Unity.</summary>
+    /// <summary>The URL or file path; empty for Unity.</summary>
     public string Value { get; init; } = "";
 }

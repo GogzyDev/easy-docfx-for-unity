@@ -51,6 +51,8 @@ Generation runs in two stages:
    the tool tests, whose end-to-end test covers the DocFX internals the tool relies on.
 
 The editor button, the batchmode entry point and the Unity CLI commands all call the same internal API.
+`.github/workflows/docs.yml` builds the package's own documentation (the **Package** profile) with the package's GitHub
+Actions sample; keep the two in step.
 
 Design rules:
 
@@ -60,8 +62,9 @@ Design rules:
 - The tool's output is never piped into Unity during a build; the editor reads the log and status files, so a
   domain reload can't break a running build. Short checks the editor waits for (`check`, `dotnet --list-sdks`)
   are the only commands whose output it reads.
-- Unity CLI integration compiles only under `#if EASY_DOCFX_HAS_PIPELINE` (set by `versionDefines`).
-  `com.unity.pipeline` is never a package dependency.
+- Unity CLI commands live in `Editor/Pipeline/` (`EasyDocFX.Editor.Pipeline`), which compiles only when the project
+  has `com.unity.pipeline` (a `versionDefines` symbol in its `defineConstraints`). `com.unity.pipeline` is never a
+  package dependency, and the commands stay thin: they call the same code as the editor and batchmode.
 - Every Unity-specific behaviour is an optional setting with a sensible default.
 - The minimum Unity version is 6000.6.
 

@@ -145,7 +145,7 @@ namespace EasyDocFX
                 previousName = changed.stringValue;
             });
 
-            m_ProfileFields.Add(Section(nameField, Field("m_OutputFolder"), Field("m_SiteTitle"), Field("m_SiteUrl", "Site URL")));
+            m_ProfileFields.Add(Section(nameField, Field("m_OutputFolder"), Field("m_SiteTitle"), Field("m_SiteUrl", "Site URL"), Field("m_WarningsAsErrors")));
             m_ProfileFields.Add(new Label("What to Document").WithClass("easydocfx-settings__header"));
             m_ProfileFields.Add(Section(new PropertyField(assemblies), addAssembly));
             m_ProfileFields.Add(Section(Field("m_ApiScope", "API Scope"), Field("m_ExplicitInterfaceImplementations")));

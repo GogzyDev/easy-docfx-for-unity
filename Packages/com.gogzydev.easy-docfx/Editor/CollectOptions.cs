@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace EasyDocFX
 {
     /// <summary>
-    /// What the collect stage reads from the settings, as plain values, so it can run on settings that aren't
-    /// the project's (tests, and later profiles) without touching the saved file.
+    /// What the collect stage reads from the settings, as plain values, so it can run on any profile, with a
+    /// run's overrides (output folder, warnings as errors) and in tests, without touching the saved file.
     /// </summary>
     internal sealed class CollectOptions
     {
@@ -19,5 +19,6 @@ namespace EasyDocFX
         public string HomePage = "";
         public IReadOnlyList<SiteSection> Sections = new List<SiteSection> { SiteSection.Api() };
         public Presentation Presentation = new Presentation();
+        public bool WarningsAsErrors;
     }
 }

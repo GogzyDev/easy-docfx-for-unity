@@ -277,6 +277,37 @@ internal sealed class BuildCommandTests
         });
     }
 
+    /// <summary>
+    /// A collect-only manifest, built on another machine or container: its paths are relative (the project to the
+    /// manifest's folder, the rest to the project). With warnings as errors, a warning fails the run, but the site
+    /// is still written.
+    /// </summary>
+    [Test]
+    public void Build_ReadsRelativePathsAndFailsOnWarningsWhenAsked()
+    {
+        Write("Docs/index.md", "# Home\n");
+        Write("Docs/Manual/index.md", "# Manual\n\n[Broken](missing-page.md)\n");
+        var manifest = new Manifest
+        {
+            SchemaVersion = Manifest.SCHEMA_VERSION,
+            ProjectFolder = Path.Combine("..", ".."),
+            OutputFolder = "site",
+            SiteTitle = "Fixture",
+            Assemblies = [],
+            HomePage = Path.Combine("Docs", "index.md"),
+            Sections = [new SiteSection { Name = "Manual", Folder = Path.Combine("Docs", "Manual") }],
+            WarningsAsErrors = true,
+        };
+        string manifestFile = Write(Path.Combine("Library", "EasyDocFX", "manifest.json"), manifest.ToJson());
+
+        int exitCode = RunTool("build", "--manifest", manifestFile);
+
+        Assert.That(exitCode, Is.EqualTo(ExitCodes.FAILED));
+        string status = File.ReadAllText(Path.Combine(m_Root, "Library", "EasyDocFX", "status.json"));
+        Assert.That(status, Does.Contain("treats warnings as errors"));
+        Assert.That(Path.Combine(m_Root, "site", "manual", "index.html"), Does.Exist);
+    }
+
     /// <summary>Runs the build on a manifest and returns the work folder, failing with the log if the build failed.</summary>
     private string Build(Manifest manifest)
     {

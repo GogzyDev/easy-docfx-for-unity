@@ -14,7 +14,9 @@ internal static class BuildCommand
         using var logFile = new StreamWriter(work.LogFile, append: false) { AutoFlush = true };
         TextWriter log = TextWriter.Synchronized(logFile);
 
-        // DocFX logs through the console; nothing reads this process's output, so the console is the log.
+        // DocFX logs through the console; the editor never reads this process's output, so the console is the log.
+        // The real console gets a summary at the end, for a CI step that runs the tool on its own.
+        TextWriter console = Console.Out;
         Console.SetOut(log);
         Console.SetError(log);
 
@@ -89,23 +91,45 @@ internal static class BuildCommand
             ThrowOnErrors(counts, "Building the site");
             template.FinishSite();
 
+            if (manifest.WarningsAsErrors && counts.Warnings > 0)
+            {
+                throw new ToolException($"The site was built in {outputFolder}, but with {counts.Warnings} warning(s), "
+                    + "and the profile treats warnings as errors. The log lists them.");
+            }
+
             string summary = $"Built the site in {outputFolder} with {counts.Warnings} warning(s).";
             log.WriteLine(summary);
             Report(BuildStatus.SUCCEEDED, "Done", 1, summary);
-            return ExitCodes.SUCCESS;
+            return Summarize(console, counts, summary, work, ExitCodes.SUCCESS);
         }
         catch (ToolException exception)
         {
             log.WriteLine($"error: {exception.Message}");
             Report(BuildStatus.FAILED, "Failed", 1, exception.Message, ExitCodes.FAILED);
-            return ExitCodes.FAILED;
+            return Summarize(console, counts, exception.Message, work, ExitCodes.FAILED);
         }
         catch (Exception exception)
         {
             log.WriteLine($"error: {exception}");
-            Report(BuildStatus.FAILED, "Failed", 1, $"Easy DocFX stopped on an unexpected error: {exception.Message} The log has the details; please report it with the log attached.", ExitCodes.FAILED);
-            return ExitCodes.FAILED;
+            string message = $"Easy DocFX stopped on an unexpected error: {exception.Message} The log has the details; please report it with the log attached.";
+            Report(BuildStatus.FAILED, "Failed", 1, message, ExitCodes.FAILED);
+            return Summarize(console, counts, message, work, ExitCodes.FAILED);
         }
+    }
+
+    /// <summary>The warnings, errors and result on the real console, one line each, for whoever ran the tool.</summary>
+    private static int Summarize(TextWriter console, Diagnostics counts, string result, WorkFolder work, int exitCode)
+    {
+        foreach (Diagnostic item in counts.Items)
+        {
+            string where = item.File.Length == 0 ? "" : item.Line > 0 ? $"{item.File}({item.Line}): " : $"{item.File}: ";
+            string code = item.Code.Length == 0 ? "" : $" {item.Code}";
+            console.WriteLine($"{where}{item.Level}{code}: {item.Message}");
+        }
+
+        console.WriteLine(result);
+        console.WriteLine($"Full log: {work.LogFile}");
+        return exitCode;
     }
 
     /// <summary>The cross-reference list as DocFX takes it; the Unity entry becomes the cached map, if there is one.</summary>

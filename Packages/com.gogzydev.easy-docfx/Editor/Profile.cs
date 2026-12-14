@@ -7,7 +7,7 @@ namespace EasyDocFX
 {
     /// <summary>
     /// One complete site configuration, such as "Public API" or "Internal": what to document, the content and the
-    /// look. A project can keep several and switch between them; Generate builds the active one.
+    /// look. A project can keep several; the editor builds the active one, and code, batchmode and the Unity CLI can name another.
     /// </summary>
     [Serializable]
     internal sealed class Profile
@@ -67,6 +67,11 @@ namespace EasyDocFX
         [SerializeField]
         private Presentation m_Presentation = new Presentation();
 
+        [SerializeField]
+        [Tooltip("Fail the build when it has warnings, such as broken links or unresolved references, so CI catches them. "
+            + "The site is still written.")]
+        private bool m_WarningsAsErrors;
+
         public string Name => m_Name;
 
         public string OutputFolder => m_OutputFolder;
@@ -95,6 +100,7 @@ namespace EasyDocFX
                 HomePage = m_HomePage,
                 Sections = m_Sections,
                 Presentation = m_Presentation,
+                WarningsAsErrors = m_WarningsAsErrors,
             };
         }
 

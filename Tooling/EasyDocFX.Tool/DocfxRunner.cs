@@ -122,6 +122,18 @@ internal sealed class Diagnostics
 
     public int Errors => Count(Diagnostic.ERROR);
 
+    /// <summary>A copy of the items so far, errors first.</summary>
+    public IReadOnlyList<Diagnostic> Items
+    {
+        get
+        {
+            lock (m_Items)
+            {
+                return m_Items.OrderBy(item => item.Level == Diagnostic.ERROR ? 0 : 1).ToList();
+            }
+        }
+    }
+
     public void Add(Diagnostic diagnostic)
     {
         lock (m_Items)

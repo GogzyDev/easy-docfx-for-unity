@@ -33,9 +33,12 @@ namespace EasyDocFX
         /// Before a build: if it will download something and the user hasn't agreed yet, says what and asks.
         /// Batchmode never asks; a CI job that runs Generate has agreed to what it needs.
         /// </summary>
-        /// <returns>False if the user declined.</returns>
-        public static bool Confirm(Manifest manifest, string dotnet)
+        /// <param name="canAsk">False where a dialog would block someone who isn't watching, such as a Unity CLI command.</param>
+        /// <param name="declined">Why the run can't go on, when it returns false.</param>
+        /// <returns>False if the user declined, or the run can't ask.</returns>
+        public static bool Confirm(Manifest manifest, string dotnet, bool canAsk, out string declined)
         {
+            declined = "";
             if (Allowed || Application.isBatchMode)
             {
                 return true;
@@ -64,6 +67,13 @@ namespace EasyDocFX
                 return true;
             }
 
+            if (!canAsk)
+            {
+                declined = "Generating needs downloads you haven't allowed yet:\n" + string.Join("\n", items)
+                    + "\nGenerate once from Tools > Documentation to be asked, or run Unity in batchmode, which doesn't ask.";
+                return false;
+            }
+
             bool allowed = EditorUtility.DisplayDialog(
                 "Easy DocFX Downloads",
                 "To generate the documentation, Easy DocFX downloads:\n\n" + string.Join("\n", items) + "\n\n"
@@ -72,6 +82,7 @@ namespace EasyDocFX
                 "Download and Generate",
                 "Cancel");
             Allowed = allowed;
+            declined = allowed ? "" : "Generation was cancelled: the downloads weren't allowed.";
             return allowed;
         }
 
