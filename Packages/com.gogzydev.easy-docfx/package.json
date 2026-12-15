@@ -11,6 +11,11 @@
   "keywords": ["docfx", "documentation", "api", "docs"],
   "samples": [
     {
+      "displayName": "Getting Started",
+      "description": "Two documented scripts, Markdown pages and editor scripts to try generation in an empty project: set it up from Tools > Documentation > Samples.",
+      "path": "Samples~/GettingStarted"
+    },
+    {
       "displayName": "GitHub Actions Workflow",
       "description": "Generates the documentation with GameCI and publishes it to GitHub Pages on every push.",
       "path": "Samples~/GitHubActions"

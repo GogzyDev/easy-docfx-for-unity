@@ -20,6 +20,10 @@ From [OpenUPM](https://openupm.com/packages/com.gogzydev.easy-docfx/), with `ope
 **Package Manager > + > Install package from git URL** with `https://github.com/GogzyDev/easy-docfx-for-unity.git#upm`
 (`#upm` is the latest release; `#0.1.0` pins one).
 
+To try Easy DocFX before setting it up for your project, import the **Getting Started** sample (**Package Manager >
+Easy DocFX > Samples**), choose **Tools > Documentation > Samples > Set Up Getting Started**, then **Tools >
+Documentation > Generate and Open**. Its README explains what it shows.
+
 ## Check your setup
 
 The **Doctor** window (**Tools > Documentation > Doctor**, or the **Doctor** button in **Project Settings > Easy DocFX**)
