@@ -80,6 +80,7 @@ MonoBehaviour:
       m_CustomFolder: 
       m_HiddenAttributes:
       - Tooltip
+      - DocsHelpURL
       m_TooltipHandling: 1
     m_WarningsAsErrors: 0
   - m_Name: Package
@@ -152,6 +153,7 @@ MonoBehaviour:
       m_CustomFolder: 
       m_HiddenAttributes:
       - Tooltip
+      - DocsHelpURL
       m_TooltipHandling: 1
     m_WarningsAsErrors: 1
   m_ActiveProfile: Default

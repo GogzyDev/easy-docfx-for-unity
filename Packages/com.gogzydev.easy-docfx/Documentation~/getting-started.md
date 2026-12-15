@@ -179,7 +179,7 @@ These settings change how pages look and what API pages show, never which types 
 | Inherited Members | From Documented Types | **All** also lists the dozens of members every MonoBehaviour inherits from `Object` and `Component`. |
 | Cross-References | Unity | Other sites' APIs to link to. **Unity** links Unity types to the Scripting Reference for your Unity version; **URL** and **File** take another DocFX site's `xrefmap.yml`. |
 | Custom CSS/JS | None | A folder, relative to the project, whose `main.css` and `main.js` are added to every page. Other files in it are published next to them, in the site's `public/` folder, so `main.css` can use them by relative path. `main.js` is a module; its default export configures DocFX's template. |
-| Hidden Attributes | `Tooltip` | Attributes left out of the code shown on API pages; an entry also hides the attributes derived from it. |
+| Hidden Attributes | `Tooltip`, `DocsHelpURL` | Attributes left out of the code shown on API pages; an entry also hides the attributes derived from it. |
 | Tooltip Handling | Summary Or Remarks | What to do with a field's `[Tooltip]` text: it becomes the summary of a field without one, or is added to its remarks. **None** leaves it out; the settings page warns if it is then hidden too. |
 
 The Unity cross-reference map comes from the [UnityXrefMaps](https://github.com/NormandErwan/UnityXrefMaps) project.

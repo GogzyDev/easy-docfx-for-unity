@@ -107,7 +107,7 @@ namespace EasyDocFX
         [SerializeField]
         [Tooltip("Attributes left out of code blocks and attribute lists; attributes derived from one are too. "
             + "Only changes what pages show, never what gets documented.")]
-        private List<string> m_HiddenAttributes = new List<string> { "Tooltip" };
+        private List<string> m_HiddenAttributes = new List<string> { "Tooltip", "DocsHelpURL" };
 
         [SerializeField]
         [Tooltip("What to do with the [Tooltip] text of fields.")]
