@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v1.0.0...v1.0.1) (2026-12-15)
+
+### Bug Fixes
+
+* use unity-builder v5 in the GitHub Actions sample ([45e9e7a](https://github.com/GogzyDev/easy-docfx-for-unity/commit/45e9e7a9a76b859361928b8b36e0d0e33fc2b8d6))
+
 ## [1.0.0](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v0.1.0...v1.0.0) (2026-12-15)
 
 First stable release. The scripting API (`EasyDocFXGenerator`, `EasyDocFXEvents`, `DocsCommandLine`, `[DocsHelpURL]`

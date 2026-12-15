@@ -1,6 +1,6 @@
 {
   "name": "com.gogzydev.easy-docfx",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "displayName": "Easy DocFX",
   "description": "Generate a documentation website for your Unity project's C# API and Markdown pages with DocFX, from Project Settings, batchmode or CI. No IDE needed. Requires the .NET SDK 10 or newer; the first generation downloads DocFX.",
   "unity": "6000.6",
