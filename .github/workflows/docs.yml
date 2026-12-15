@@ -47,7 +47,7 @@ jobs:
       # Writes Library/EasyDocFX/: the manifest, the assemblies it needs and the build tool.
       # Add -profile "<name>" to build a profile other than the active one, and -warningsAsErrors to fail on warnings.
       - name: Collect
-        uses: game-ci/unity-builder@v6
+        uses: game-ci/unity-builder@v5
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
