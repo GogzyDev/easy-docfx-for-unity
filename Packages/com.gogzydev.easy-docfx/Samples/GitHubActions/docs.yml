@@ -47,6 +47,8 @@ jobs:
           customParameters: -collectOnly -outputFolder _site
           versioning: None
           runAsHostUser: true
+          # Unity 6.6 asks for 1 GiB of shared memory; GameCI's 1025m default leaves no headroom.
+          dockerShmSize: 2g
 
       - uses: actions/setup-dotnet@v6
         with:
