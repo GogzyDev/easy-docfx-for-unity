@@ -1,0 +1,9 @@
+{
+    "name": "Lanternfall.Gameplay",
+    "rootNamespace": "Lanternfall",
+    "references": [
+        "Lanternfall.Core",
+        "EasyDocFX"
+    ],
+    "autoReferenced": true
+}

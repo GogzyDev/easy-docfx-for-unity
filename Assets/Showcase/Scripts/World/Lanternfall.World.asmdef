@@ -1,0 +1,9 @@
+{
+    "name": "Lanternfall.World",
+    "rootNamespace": "Lanternfall.World",
+    "references": [
+        "Lanternfall.Core",
+        "Lanternfall.Gameplay"
+    ],
+    "autoReferenced": true
+}

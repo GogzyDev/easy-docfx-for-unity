@@ -1,0 +1,6 @@
+{
+    "name": "Lanternfall.Core",
+    "rootNamespace": "Lanternfall",
+    "references": [],
+    "autoReferenced": true
+}
