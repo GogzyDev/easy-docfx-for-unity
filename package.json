@@ -1,8 +1,8 @@
 {
   "name": "com.gogzydev.easy-docfx",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "displayName": "Easy DocFX",
-  "description": "Configure, generate and preview DocFX documentation for your Unity project from Project Settings or CI.",
+  "description": "Generate a documentation website for your Unity project's C# API and Markdown pages with DocFX, from Project Settings, batchmode or CI. No IDE needed. Requires the .NET SDK 10 or newer; the first generation downloads DocFX.",
   "unity": "6000.6",
   "license": "MIT",
   "documentationUrl": "https://gogzydev.github.io/easy-docfx-for-unity/",
@@ -10,6 +10,11 @@
   "author": { "name": "GogzyDev", "url": "https://github.com/gogzydev" },
   "keywords": ["docfx", "documentation", "api", "docs"],
   "samples": [
+    {
+      "displayName": "Getting Started",
+      "description": "Two documented scripts, Markdown pages and editor scripts to try generation in an empty project: set it up from Tools > Documentation > Samples.",
+      "path": "Samples~/GettingStarted"
+    },
     {
       "displayName": "GitHub Actions Workflow",
       "description": "Generates the documentation with GameCI and publishes it to GitHub Pages on every push.",

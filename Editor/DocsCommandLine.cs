@@ -18,10 +18,19 @@ namespace EasyDocFX
     /// </remarks>
     public static class DocsCommandLine
     {
+        /// <summary>The exit code when the site was built, or the manifest written with <c>-collectOnly</c>.</summary>
         public const int EXIT_SUCCEEDED = 0;
+
+        /// <summary>The exit code when the run failed; the log says why.</summary>
         public const int EXIT_FAILED = 1;
+
+        /// <summary>The exit code when the command line is wrong, such as an unknown profile or a missing value.</summary>
         public const int EXIT_USAGE = 2;
 
+        /// <summary>
+        /// Generates with the options on Unity's command line. In batchmode it then exits Unity with the exit code; in the
+        /// editor it only logs the result.
+        /// </summary>
         public static void Generate()
         {
             int exitCode = Run(Environment.GetCommandLineArgs());

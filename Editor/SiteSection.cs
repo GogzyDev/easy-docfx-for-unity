@@ -3,11 +3,14 @@ using UnityEngine;
 
 namespace EasyDocFX
 {
-    internal enum SectionKind
+    /// <summary>What a site section shows.</summary>
+    public enum SectionKind
     {
+        /// <summary>The generated API reference.</summary>
         [Tooltip("The generated API reference.")]
         Api,
 
+        /// <summary>Markdown pages from a folder.</summary>
         [Tooltip("Markdown pages from a folder.")]
         Folder,
     }

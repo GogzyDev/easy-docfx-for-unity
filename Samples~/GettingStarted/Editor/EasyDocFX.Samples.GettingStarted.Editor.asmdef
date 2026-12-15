@@ -1,0 +1,11 @@
+{
+    "name": "EasyDocFX.Samples.GettingStarted.Editor",
+    "rootNamespace": "EasyDocFX.Samples.GettingStarted.Editor",
+    "references": [
+        "EasyDocFX.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

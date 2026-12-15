@@ -84,6 +84,10 @@ namespace EasyDocFX
 
         public Presentation Presentation => m_Presentation;
 
+        public IReadOnlyList<SiteSection> Sections => m_Sections;
+
+        public string HomePage => m_HomePage;
+
         /// <summary>Everything the collect stage reads, in the form it takes.</summary>
         public CollectOptions ToCollectOptions()
         {
@@ -115,6 +119,18 @@ namespace EasyDocFX
         public static Profile Create(string name)
         {
             return new Profile { m_Name = name };
+        }
+
+        /// <summary>A profile with these assemblies, home page and sections, and defaults for the rest.</summary>
+        public static Profile Create(string name, IEnumerable<AssemblyEntry> assemblies, string homePage, IEnumerable<SiteSection> sections)
+        {
+            return new Profile
+            {
+                m_Name = name,
+                m_Assemblies = new List<AssemblyEntry>(assemblies),
+                m_HomePage = homePage,
+                m_Sections = new List<SiteSection>(sections),
+            };
         }
     }
 }

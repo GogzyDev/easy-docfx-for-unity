@@ -9,8 +9,9 @@ Generate a documentation website for your Unity project's C# API and Markdown pa
 - **Pages with the API:** folders of Markdown become sections with generated tables of contents.
 - **Unity-aware:** `[Tooltip]` texts as summaries, links to the Unity Scripting Reference, branding and footer tokens.
 - **In the editor:** Open Documentation for scripts and components, and `[DocsHelpURL]` for the Inspector's help button.
-- **Automation:** profiles, a batchmode entry point, Unity CLI commands, a scripting API, and a GitHub Actions sample
-  that publishes to GitHub Pages.
+- **Automation:** profiles, a batchmode entry point, Unity CLI commands, and a GitHub Actions sample that publishes to
+  GitHub Pages.
+- **Extensible:** a scripting API and events, so other tools can generate, add profiles or write pages into the site.
 
 ## Requirements
 
@@ -33,12 +34,13 @@ Or in **Package Manager > + > Install package from git URL**:
 https://github.com/GogzyDev/easy-docfx-for-unity.git#upm
 ```
 
-Add `#<version>` instead of `#upm` to pin a release, such as `#0.1.0`.
+Add `#<version>` instead of `#upm` to pin a release, such as `#1.0.0`.
 
 ## Get started
 
-Open **Project Settings > Easy DocFX** and press **Generate**. The
-[documentation](https://gogzydev.github.io/easy-docfx-for-unity/) covers the settings, browsing, scripting and CI.
+Open **Project Settings > Easy DocFX** and press **Generate**. To try it first, import the **Getting Started** sample
+from the Package Manager and follow its README. The [documentation](https://gogzydev.github.io/easy-docfx-for-unity/)
+covers the settings, scripting, CI and troubleshooting.
 
 ## License
 

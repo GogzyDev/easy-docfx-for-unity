@@ -1,0 +1,8 @@
+{
+    "name": "EasyDocFX.Samples.GettingStarted",
+    "rootNamespace": "EasyDocFX.Samples.GettingStarted",
+    "references": [
+        "EasyDocFX"
+    ],
+    "autoReferenced": false
+}
