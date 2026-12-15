@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v0.1.0...v1.0.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* pass event arguments as classes and let a handler fail a run
+
+### Features
+
+* add a Getting Started sample ([13f161c](https://github.com/GogzyDev/easy-docfx-for-unity/commit/13f161c34485cdb747cc2ebbde59b52b5031050c))
+* add a read-only profile view to EasyDocFXGenerator ([3e77743](https://github.com/GogzyDev/easy-docfx-for-unity/commit/3e77743e4a6930da706ebbf2de135233445541ce))
+* hide DocsHelpURL on API pages by default ([b3c1cf3](https://github.com/GogzyDev/easy-docfx-for-unity/commit/b3c1cf306866e0bb731e336ab119a7a3d5dd1b7f))
+* let code add profiles and set the active one ([a3d1f8e](https://github.com/GogzyDev/easy-docfx-for-unity/commit/a3d1f8e346a1d16d866ee589f161012b834a5679))
+* pass event arguments as classes and let a handler fail a run ([2f60dbc](https://github.com/GogzyDev/easy-docfx-for-unity/commit/2f60dbc7035de1f5437ca91ff8df19320d34ec44))
+
+### Bug Fixes
+
+* move the GitHub Actions sample to unity-builder v6 ([42b29fb](https://github.com/GogzyDev/easy-docfx-for-unity/commit/42b29fbc44792d13c9839c88b9373b33fd50c280))
+
 ## [0.1.0](https://github.com/GogzyDev/easy-docfx-for-unity/releases/tag/0.1.0) (2026-12-14)
 
 Initial release: generate DocFX documentation for Unity projects from Project Settings, batchmode, the Unity CLI or CI.
