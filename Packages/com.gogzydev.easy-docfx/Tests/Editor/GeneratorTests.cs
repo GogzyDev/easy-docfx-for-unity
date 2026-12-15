@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -35,6 +36,36 @@ namespace EasyDocFX.Tests
             {
                 EasyDocFXEvents.GenerationStarting -= fail;
                 EasyDocFXEvents.GenerationFinished -= record;
+            }
+        }
+
+        /// <summary>
+        /// AddProfile keeps an assembly with a definition asset (added by asset) and one without (added by name), adds
+        /// the sections in order, leaves the active profile alone, and refuses a taken name.
+        /// </summary>
+        [Test]
+        public void AddProfile_AddsAssembliesAndSections()
+        {
+            const string name = "Added By Test";
+            string active = EasyDocFXGenerator.ActiveProfile;
+            try
+            {
+                ProfileInfo added = EasyDocFXGenerator.AddProfile(name, new[] { "EasyDocFX.TestFixtures", "Assembly-CSharp" }, "",
+                    new[] { SectionInfo.FromFolder("Manual", "Docs/Manual"), SectionInfo.Api("Reference") });
+
+                Assert.That(added.Assemblies, Is.EqualTo(new[] { "EasyDocFX.TestFixtures", "Assembly-CSharp" }));
+                Assert.That(added.Sections.Select(section => $"{section.Name}:{section.Kind}:{section.Folder}"),
+                    Is.EqualTo(new[] { "Manual:Folder:Docs/Manual", "Reference:Api:" }));
+                Assert.That(EasyDocFXGenerator.ActiveProfile, Is.EqualTo(active));
+                Assert.Throws<ArgumentException>(() => EasyDocFXGenerator.AddProfile(name, null));
+            }
+            finally
+            {
+                Profile profile = EasyDocFXSettings.instance.FindProfile(name);
+                if (profile != null)
+                {
+                    EasyDocFXSettings.instance.RemoveProfile(profile);
+                }
             }
         }
     }
