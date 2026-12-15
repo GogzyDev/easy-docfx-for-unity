@@ -200,8 +200,8 @@ notification:
 
 | Event | Raised |
 | --- | --- |
-| `GenerationStarting` | Before the settings are read, with the name of the profile being built. |
-| `ManifestWritten` | With the path of the manifest (JSON) the build reads, before the build starts. A handler may change it. |
+| `GenerationStarting` | Before the settings are read, with the name of the profile being built, so pages a handler writes into a section's folder are built. A handler that calls `Fail(message)` stops the run, which ends as failed with that message. |
+| `ManifestWritten` | With the profile's name and the path of the manifest (JSON) the build reads, before the build starts. A handler may change it. |
 | `GenerationFinished` | When a run ends, with its `GenerationResult`: the profile, the state (succeeded, failed, cancelled), a message, warning and error counts, the site folder and the log file. |
 
 A build continues across script reloads, so subscribe from an `[OnCodeLoaded]` method (Unity's code lifecycle
@@ -222,7 +222,7 @@ static partial class DocsNotifications
 }
 ```
 
-An exception in a handler is logged and doesn't stop the build.
+An exception in a handler is logged and doesn't stop the build; call `Fail` to stop it.
 
 `EasyDocFXGenerator` starts generation from code. Pass a profile's name to build it without changing the active
 profile; leave it out for the active one. An unknown name throws `ArgumentException`.

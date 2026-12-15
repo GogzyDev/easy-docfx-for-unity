@@ -94,7 +94,13 @@ namespace EasyDocFX
                 return new GenerationResult(profile.Name, GenerationState.Failed, message, 0, 0, "", "");
             }
 
-            EasyDocFXEvents.RaiseGenerationStarting(profile.Name);
+            var starting = new GenerationStartingEventArgs(profile.Name);
+            EasyDocFXEvents.RaiseGenerationStarting(starting);
+            if (starting.FailureMessage != null)
+            {
+                return Failed(profile, starting.FailureMessage);
+            }
+
             CollectOptions collectOptions = profile.ToCollectOptions();
             if (!string.IsNullOrEmpty(options.OutputFolder))
             {
@@ -132,7 +138,7 @@ namespace EasyDocFX
             }
 
             Collector.Write(manifest, WorkFolder.ManifestFile);
-            EasyDocFXEvents.RaiseManifestWritten(WorkFolder.ManifestFile);
+            EasyDocFXEvents.RaiseManifestWritten(new ManifestWrittenEventArgs(profile.Name, Path.GetFullPath(WorkFolder.ManifestFile)));
             DoctorCheck dotnetCheck = Doctor.CheckDotnet(out string dotnet);
             if (dotnetCheck.Result == CheckResult.Failed)
             {
@@ -181,7 +187,7 @@ namespace EasyDocFX
         {
             Collector.MakePortable(manifest, WorkFolder.Root);
             Collector.Write(manifest, WorkFolder.ManifestFile);
-            EasyDocFXEvents.RaiseManifestWritten(WorkFolder.ManifestFile);
+            EasyDocFXEvents.RaiseManifestWritten(new ManifestWrittenEventArgs(profile.Name, Path.GetFullPath(WorkFolder.ManifestFile)));
             string tool = Path.GetRelativePath(".", Collector.PortableToolPath(WorkFolder.Root));
             string manifestFile = Path.GetRelativePath(".", WorkFolder.ManifestFile);
             string message = $"Collected the manifest for the profile \"{profile.Name}\". To build the site, run this from the project folder, "
