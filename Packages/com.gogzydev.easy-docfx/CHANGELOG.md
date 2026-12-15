@@ -2,6 +2,10 @@
 
 ## [1.0.0](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v0.1.0...v1.0.0) (2026-12-15)
 
+First stable release. The scripting API (`EasyDocFXGenerator`, `EasyDocFXEvents`, `DocsCommandLine`, `[DocsHelpURL]`
+and their types) and the settings format are stable from here: 1.x versions add to them without breaking them. New in
+this release: a Getting Started sample, profiles from code, and events that other tools can use to add pages to the site.
+
 ### ⚠ BREAKING CHANGES
 
 * pass event arguments as classes and let a handler fail a run
