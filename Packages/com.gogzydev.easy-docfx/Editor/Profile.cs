@@ -84,6 +84,8 @@ namespace EasyDocFX
 
         public Presentation Presentation => m_Presentation;
 
+        public IReadOnlyList<SiteSection> Sections => m_Sections;
+
         /// <summary>Everything the collect stage reads, in the form it takes.</summary>
         public CollectOptions ToCollectOptions()
         {

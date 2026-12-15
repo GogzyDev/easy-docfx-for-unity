@@ -232,6 +232,7 @@ profile; leave it out for the active one. An unknown name throws `ArgumentExcept
 | `Generate(profile)` | Starts a build in the background; `GenerationFinished` reports the result. Returns false if it couldn't start, with the reason in the console. |
 | `GenerateAndWait(profile)` | Builds and returns the `GenerationResult`. The editor is blocked meanwhile, with a progress bar that can cancel. |
 | `Cancel()` | Stops the running build. |
+| `GetProfile(profile)` | A read-only copy of a profile's name, output folder, Site URL and sections, e.g. to check that a section reads the folder your tool writes to. |
 | `Profiles`, `ActiveProfile`, `IsRunning` | The profile names, the active one's name, and whether a build is running. |
 
 ## Automation

@@ -21,7 +21,16 @@ namespace EasyDocFX
         /// <summary>The name of the profile the editor builds.</summary>
         public static string ActiveProfile => EasyDocFXSettings.instance.ActiveProfile.Name;
 
+        /// <summary>Whether a run is in progress, started from anywhere.</summary>
         public static bool IsRunning => Generator.IsRunning;
+
+        /// <summary>Describes a profile's output folder and sections, read-only.</summary>
+        /// <param name="profile">The profile's name; null for the active profile.</param>
+        /// <exception cref="ArgumentException">No profile has that name.</exception>
+        public static ProfileInfo GetProfile(string profile = null)
+        {
+            return new ProfileInfo(Find(profile));
+        }
 
         /// <summary>Starts building a profile in the background; <see cref="EasyDocFXEvents.GenerationFinished"/> reports the result.</summary>
         /// <param name="profile">The profile's name; null for the active profile.</param>
