@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v1.0.1...v1.0.2) (2026-12-16)
+
+### Bug Fixes
+
+* move the GitHub Actions sample to unity-builder v6 ([0d3d82c](https://github.com/GogzyDev/easy-docfx-for-unity/commit/0d3d82c2a0088cf57c6e7f63589f2c83e72e0281))
+
 ## [1.0.1](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v1.0.0...v1.0.1) (2026-12-15)
 
 ### Bug Fixes
