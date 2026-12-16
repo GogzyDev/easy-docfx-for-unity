@@ -24,9 +24,12 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
     steps:
+      # Pushes go over SSH with a deploy key: the ruleset on main requires pull requests, and the deploy key is the
+      # one actor allowed to push past it, for the release commit.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Check that CI passed on this commit
         env:
