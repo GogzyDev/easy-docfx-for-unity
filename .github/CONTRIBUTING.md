@@ -123,6 +123,8 @@ Where tests go:
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `test:`,
   `refactor:`, `chore:`, `ci:`; add `!` for breaking changes. Versions and the changelog are generated
   from commit messages.
+- Give the pull request a Conventional Commit title, such as `fix: keep the preview server on localhost`: a squash
+  merge uses it as the commit subject.
 - Keep pull requests focused. Include tests, and update `Documentation~/` when user-visible behaviour changes.
 - Open an issue first for larger changes or new dependencies.
 - Releases, tags and the `upm` branch are handled by CI only. A maintainer starts **Actions > Release** on `main`:
