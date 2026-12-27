@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.3](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v1.0.2...v1.0.3) (2026-12-27)
+
+### Bug Fixes
+
+* leave out nested types of types that aren't documented ([#4](https://github.com/GogzyDev/easy-docfx-for-unity/issues/4)) ([b7a1940](https://github.com/GogzyDev/easy-docfx-for-unity/commit/b7a1940a876bb92d83bd9fd4fdc6bc2ecfb66616))
+
 ## [1.0.2](https://github.com/GogzyDev/easy-docfx-for-unity/compare/v1.0.1...v1.0.2) (2026-12-16)
 
 ### Bug Fixes
