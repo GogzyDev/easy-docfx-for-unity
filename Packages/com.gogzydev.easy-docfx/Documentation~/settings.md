@@ -47,8 +47,8 @@ Each rule has a checkbox to switch it on or off, then four parts:
   - **Source Path**: files relative to the project folder, such as `Assets/Scripts/Debug/**`. `*` stays within a
     folder and `**` crosses folders; a pattern without `/` matches file names in any folder, such as `*.g.cs`. A type
     or member matches when all the files that declare it do.
-- **Applies to**: types, members or both. Leaving out a type leaves out its members, and include rules on members
-  only take effect in types that are documented.
+- **Applies to**: types, members or both. Leaving out a type leaves out its members and nested types, and include
+  rules on them only take effect in types that are documented.
 
 The default rules, which you can switch off or delete:
 

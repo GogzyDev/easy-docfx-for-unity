@@ -11,7 +11,7 @@ namespace EasyDocFX.Tool;
 /// </summary>
 /// <remarks>
 /// Order: an exclude rule always wins; otherwise a symbol in scope is documented; otherwise an include rule can
-/// still bring it in. A member is only reached when its type is documented.
+/// still bring it in. Members and nested types are documented only when every type around them is.
 /// </remarks>
 internal sealed class ApiFilter
 {
@@ -58,29 +58,61 @@ internal sealed class ApiFilter
             return null;
         }
 
+        // DocFX asks about nested types on their own and trusts an Include, so a type's decision has to cover
+        // what's inside it.
+        if (symbol.ContainingType is { } container && !IsDocumented(container))
+        {
+            return false;
+        }
+
         // DocFX also asks about referenced code (e.g. MonoBehaviour's members, for inherited member lists). The
         // same decisions apply there, but only the project's own code counts for the summary.
         bool own = symbol.DeclaringSyntaxReferences.Length > 0;
+        switch (Classify(symbol))
+        {
+            case Outcome.Excluded:
+                Count(own, ref m_Excluded);
+                return false;
+            case Outcome.InScope:
+                Count(own, ref m_Documented);
+                return true;
+            case Outcome.Included:
+                Count(own, ref m_Included);
+                Count(own, ref m_Documented);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>What the rules and the scope say about one symbol, apart from the types around it.</summary>
+    private enum Outcome
+    {
+        Excluded,
+        InScope,
+        Included,
+        LeftOut,
+    }
+
+    /// <summary>The decision for the type and every type around it, without counting.</summary>
+    private bool IsDocumented(INamedTypeSymbol type)
+    {
+        return Classify(type) is Outcome.InScope or Outcome.Included && (type.ContainingType == null || IsDocumented(type.ContainingType));
+    }
+
+    private Outcome Classify(ISymbol symbol)
+    {
         if (m_Excludes.Any(exclude => AppliesTo(exclude.Rule, symbol) && exclude.Matches(symbol)))
         {
-            Count(own, ref m_Excluded);
-            return false;
+            return Outcome.Excluded;
         }
 
         if (IsInScope(symbol))
         {
-            Count(own, ref m_Documented);
-            return true;
+            return Outcome.InScope;
         }
 
-        if (m_Includes.Any(include => AppliesTo(include.Rule, symbol) && include.Matches(symbol)))
-        {
-            Count(own, ref m_Included);
-            Count(own, ref m_Documented);
-            return true;
-        }
-
-        return false;
+        return m_Includes.Any(include => AppliesTo(include.Rule, symbol) && include.Matches(symbol)) ? Outcome.Included : Outcome.LeftOut;
     }
 
     private static void Count(bool own, ref int counter)
