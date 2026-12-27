@@ -25,6 +25,9 @@
     <PackageReference Include="Docfx.App" Version="$(DocfxVersion)" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="Docfx.Dotnet" Version="$(DocfxVersion)" IncludeAssets="compile" PrivateAssets="all" />
     <AssemblyMetadata Include="DocfxVersion" Value="$(DocfxVersion)" />
+    <!-- DocFX 2.82.0 depends on YamlDotNet 18.1.0 (fixed in 18.1.2). Nothing here ships it: DocFX loads its own copy
+         and only reads the project's YAML files. Remove when a DocFX release depends on 18.1.2 or newer. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" />
   </ItemGroup>
 
   <ItemGroup>
