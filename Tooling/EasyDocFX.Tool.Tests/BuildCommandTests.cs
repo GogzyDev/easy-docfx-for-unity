@@ -61,7 +61,11 @@ internal sealed class BuildCommandTests
                 }
 
                 public class DebugHelper { }
-                internal class InternalType { }
+                internal class InternalType
+                {
+                    public void PublicMethod() { }
+                    public class PublicNested { }
+                }
             }
 
             namespace Fixture.Internal.Deep
@@ -119,6 +123,8 @@ internal sealed class BuildCommandTests
             Assert.That(uids, Does.Not.Contain("Fixture.Visible.ProtectedMethod"), "out of scope");
             Assert.That(uids, Does.Not.Contain("Fixture.Visible.m_Private"), "out of scope");
             Assert.That(uids, Does.Not.Contain("Fixture.InternalType"), "out of scope");
+            Assert.That(uids, Does.Not.Contain("Fixture.InternalType.PublicMethod"), "inside a type left out");
+            Assert.That(uids, Does.Not.Contain("Fixture.InternalType.PublicNested"), "inside a type left out");
             Assert.That(uids, Does.Not.Contain("Fixture.Visible.m_DebugValue"), "exclusion wins over inclusion");
             Assert.That(uids, Does.Not.Contain("Fixture.DebugHelper"), "exclusion wins over the scope");
             Assert.That(uids, Does.Not.Contain("Fixture.Visible.HiddenMethod"), "attribute with an argument");
